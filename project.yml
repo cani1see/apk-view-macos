@@ -37,6 +37,9 @@ targets:
     sources:
       - ApkQuickLook/App
       - ApkQuickLook/Shared
+      - path: ApkQuickLook/Service/Resources/aapt2
+        buildPhase: resources
+        optional: true
     dependencies:
       - target: ApkPreview
       - target: ApkThumbnail
@@ -46,12 +49,7 @@ targets:
         CFBundleName: ApkQuickLook
         LSMinimumSystemVersion: "13.0"
         NSHumanReadableCopyright: ""
-        CFBundleDocumentTypes:
-          - CFBundleTypeName: Android Application Package
-            CFBundleTypeRole: Viewer
-            LSHandlerRank: Default
-            LSItemContentTypes: [com.google.android.package-archive]
-        UTExportedTypeDeclarations:
+        UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.google.android.package-archive
             UTTypeDescription: Android Application Package
             UTTypeConformsTo: [public.data, public.item]
@@ -61,9 +59,10 @@ targets:
     entitlements:
       path: ApkQuickLook/App/HostApp.entitlements
       properties:
-        com.apple.security.app-sandbox: true
+        com.apple.security.app-sandbox: false
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
-        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.cs.allow-unsigned-executable-memory: true
+        com.apple.security.cs.disable-library-validation: true
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.example.ApkQuickLook
 
@@ -151,9 +150,3 @@ targets:
         com.apple.security.cs.disable-library-validation: true
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.example.ApkQuickLook.Service
-    preBuildScripts:
-      - name: Bundle aapt2 from ANDROID_HOME
-        script: |
-          "${SRCROOT}/Scripts/setup-aapt.sh" "${SRCROOT}/ApkQuickLook/Service/Resources"
-        outputFiles:
-          - $(SRCROOT)/ApkQuickLook/Service/Resources/aapt2
