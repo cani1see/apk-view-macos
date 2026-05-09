@@ -1,0 +1,159 @@
+name: ApkQuickLook
+options:
+  bundleIdPrefix: com.example.ApkQuickLook
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: YES
+    APP_GROUP_ID: group.com.example.ApkQuickLook
+
+schemes:
+  ApkQuickLook:
+    build:
+      targets:
+        ApkQuickLook: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+targets:
+  ApkQuickLook:
+    type: application
+    platform: macOS
+    sources:
+      - ApkQuickLook/App
+      - ApkQuickLook/Shared
+    dependencies:
+      - target: ApkPreview
+      - target: ApkThumbnail
+    info:
+      path: ApkQuickLook/App/Info.plist
+      properties:
+        CFBundleName: ApkQuickLook
+        LSMinimumSystemVersion: "13.0"
+        NSHumanReadableCopyright: ""
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Android Application Package
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Default
+            LSItemContentTypes: [com.google.android.package-archive]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.google.android.package-archive
+            UTTypeDescription: Android Application Package
+            UTTypeConformsTo: [public.data, public.item]
+            UTTypeTagSpecification:
+              public.filename-extension: [apk]
+              public.mime-type: [application/vnd.android.package-archive]
+    entitlements:
+      path: ApkQuickLook/App/HostApp.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.example.ApkQuickLook
+
+  ApkPreview:
+    type: app-extension
+    platform: macOS
+    sources:
+      - ApkQuickLook/Preview
+      - ApkQuickLook/Shared
+    dependencies:
+      - target: ApkService
+        embed: true
+        codeSign: true
+    info:
+      path: ApkQuickLook/Preview/Info.plist
+      properties:
+        CFBundleDisplayName: APK Preview
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: PreviewViewController
+          NSExtensionAttributes:
+            QLSupportedContentTypes: [com.google.android.package-archive]
+            QLSupportsSearchableItems: false
+    entitlements:
+      path: ApkQuickLook/Preview/PreviewExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.example.ApkQuickLook.Preview
+
+  ApkThumbnail:
+    type: app-extension
+    platform: macOS
+    sources:
+      - ApkQuickLook/Thumbnail
+      - ApkQuickLook/Shared
+    dependencies:
+      - target: ApkService
+        embed: true
+        codeSign: true
+    info:
+      path: ApkQuickLook/Thumbnail/Info.plist
+      properties:
+        CFBundleDisplayName: APK Thumbnail
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.thumbnail
+          NSExtensionPrincipalClass: ThumbnailProvider
+          NSExtensionAttributes:
+            QLSupportedContentTypes: [com.google.android.package-archive]
+            QLThumbnailMinimumSize: 16
+    entitlements:
+      path: ApkQuickLook/Thumbnail/ThumbnailExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.example.ApkQuickLook.Thumbnail
+
+  ApkService:
+    type: xpc-service
+    platform: macOS
+    sources:
+      - path: ApkQuickLook/Service
+        excludes: ["Resources/**"]
+      - ApkQuickLook/Shared
+      - path: ApkQuickLook/Service/Resources/aapt2
+        buildPhase: resources
+        optional: true
+    info:
+      path: ApkQuickLook/Service/Info.plist
+      properties:
+        CFBundleDisplayName: APK Service
+        CFBundlePackageType: XPC!
+        XPCService:
+          ServiceType: Application
+    entitlements:
+      path: ApkQuickLook/Service/ApkService.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+        com.apple.security.cs.allow-unsigned-executable-memory: true
+        com.apple.security.cs.disable-library-validation: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.example.ApkQuickLook.Service
+    preBuildScripts:
+      - name: Bundle aapt2 from ANDROID_HOME
+        script: |
+          "${SRCROOT}/Scripts/setup-aapt.sh" "${SRCROOT}/ApkQuickLook/Service/Resources"
+        outputFiles:
+          - $(SRCROOT)/ApkQuickLook/Service/Resources/aapt2
