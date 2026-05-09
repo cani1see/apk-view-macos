@@ -35,11 +35,13 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.font = NSFont.systemFont(ofSize: 22, weight: .semibold)
         titleLabel.maximumNumberOfLines = 1
+        titleLabel.isSelectable = true
 
         packageLabel = NSTextField(wrappingLabelWithString: "")
         packageLabel.translatesAutoresizingMaskIntoConstraints = false
         packageLabel.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         packageLabel.textColor = .secondaryLabelColor
+        packageLabel.isSelectable = true
 
         let hdrText = NSStackView(views: [titleLabel, packageLabel])
         hdrText.translatesAutoresizingMaskIntoConstraints = false
@@ -56,6 +58,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         bodyLabel = NSTextField(wrappingLabelWithString: "")
         bodyLabel.translatesAutoresizingMaskIntoConstraints = false
         bodyLabel.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        bodyLabel.isSelectable = true
 
         let permsHeader = NSTextField(labelWithString: "PERMISSIONS")
         permsHeader.translatesAutoresizingMaskIntoConstraints = false
@@ -66,6 +69,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         permissionsLabel.translatesAutoresizingMaskIntoConstraints = false
         permissionsLabel.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         permissionsLabel.textColor = .labelColor
+        permissionsLabel.isSelectable = true
 
         let permsScroll = NSScrollView()
         permsScroll.translatesAutoresizingMaskIntoConstraints = false

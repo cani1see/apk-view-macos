@@ -26,7 +26,7 @@ public enum ApkParser {
                 if info.appName.isEmpty, let label = attrs["label"], !label.isEmpty {
                     info.appName = label
                 }
-            } else if line.hasPrefix("sdkVersion:") {
+            } else if line.hasPrefix("sdkVersion:") || line.hasPrefix("minSdkVersion:") {
                 info.minSDK = Int(firstQuoted(line) ?? "") ?? info.minSDK
             } else if line.hasPrefix("targetSdkVersion:") {
                 info.targetSDK = Int(firstQuoted(line) ?? "") ?? info.targetSDK

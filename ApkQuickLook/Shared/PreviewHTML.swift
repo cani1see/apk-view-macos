@@ -18,9 +18,9 @@ enum PreviewHTML {
             ? ""
             : kv("ABIs", info.supportedABIs.joined(separator: ", "))
 
-        let screens = info.supportScreens.isEmpty
-            ? "-"
-            : info.supportScreens.joined(separator: ", ")
+        let screensRow = info.supportScreens.isEmpty
+            ? ""
+            : kv("Screens", info.supportScreens.joined(separator: ", "))
 
         return """
         <!DOCTYPE html>
@@ -29,13 +29,13 @@ enum PreviewHTML {
         body { font: 13px -apple-system, system-ui, sans-serif; margin: 0; padding: 16px; }
         .hdr { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
         .hdr img { width: 96px; height: 96px; border-radius: 18px; }
-        .hdr .name { font-size: 18px; font-weight: 600; }
-        .hdr .pkg  { color: gray; font-family: ui-monospace, Menlo, monospace; font-size: 11px; margin-top: 2px; }
+        .hdr .name { font-size: 18px; font-weight: 600; -webkit-user-select:text; user-select:text; }
+        .hdr .pkg  { color: gray; font-family: ui-monospace, Menlo, monospace; font-size: 11px; margin-top: 2px; -webkit-user-select:text; user-select:text; }
         .grid { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; margin-bottom: 16px; }
-        .k { color: gray; }
-        .v { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
-        h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: gray; margin: 16px 0 6px; }
-        .perm { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 2px 0; }
+        .k { color: gray; -webkit-user-select:none; user-select:none; }
+        .v { font-family: ui-monospace, Menlo, monospace; word-break: break-all; -webkit-user-select:text; user-select:text; }
+        h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: gray; margin: 16px 0 6px; -webkit-user-select:none; user-select:none; }
+        .perm { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 2px 0; -webkit-user-select:text; user-select:text; }
         .empty { color: gray; font-style: italic; }
         </style></head><body>
           <div class="hdr">
@@ -51,7 +51,7 @@ enum PreviewHTML {
             \(kv("Target SDK", "\(info.targetSDK)"))
             \(kv("Size", info.packageSize.prettySize(2)))
             \(abisRow)
-            \(kv("Screens", screens))
+            \(screensRow)
           </div>
           <h2>Permissions</h2>
           \(permRows)

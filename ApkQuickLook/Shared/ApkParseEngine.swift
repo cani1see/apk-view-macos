@@ -54,18 +54,47 @@ public enum ApkParseEngine {
 
     private static func parseMetadata(at url: URL) throws -> ApkInfo {
         Log.write("engine.parse start \(url.path)")
-        let lines = try AaptRunner.dumpBadging(apk: url)
-        Log.write("engine.parse aapt ok lines=\(lines.count)")
 
-        var info = ApkParser.parse(badging: lines)
-
+        var info = ApkInfo()
         if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
            let size = attrs[.size] as? NSNumber {
             info.packageSize = size.int64Value
         }
-        // Stash badging lines on the side via the "preferred" fallback only —
-        // we re-derive badging if needed in resolveIcon.
-        return info
+
+        do {
+            let lines = try AaptRunner.dumpBadging(apk: url)
+            Log.write("engine.parse aapt ok lines=\(lines.count)")
+            let parsed = ApkParser.parse(badging: lines)
+            info.appName = parsed.appName
+            info.packageName = parsed.packageName
+            info.versionName = parsed.versionName
+            info.versionCode = parsed.versionCode
+            info.minSDK = parsed.minSDK
+            info.targetSDK = parsed.targetSDK
+            info.supportedABIs = parsed.supportedABIs
+            info.supportScreens = parsed.supportScreens
+            info.permissions = parsed.permissions
+            info.iconRelativePath = parsed.iconRelativePath
+            return info
+        } catch {
+            Log.write("engine.parse aapt badging failed: \(error)")
+            // Fallback for malformed binary manifests that JADX can read but
+            // aapt2 rejects (`Bad string block ... decoded length ... vs 0`).
+            if let m = BinaryManifestParser.parse(apk: url) {
+                info.packageName = m.packageName ?? info.packageName
+                info.appName = m.label ?? (m.packageName ?? info.appName)
+                info.versionName = m.versionName ?? info.versionName
+                info.versionCode = m.versionCode ?? info.versionCode
+                info.minSDK = m.minSDK ?? info.minSDK
+                info.targetSDK = m.targetSDK ?? info.targetSDK
+                info.permissions = m.permissions
+                // Keep iconRelativePath empty here — the icon resolver will use
+                // BinaryManifestParser again and resolve by resource id/name.
+                Log.write("engine.parse fallback manifest package=\(info.packageName) label=\(info.appName) version=\(info.versionName) sdk=\(info.minSDK)/\(info.targetSDK) perms=\(info.permissions.count)")
+                return info
+            }
+            throw error
+        }
     }
 
     private static func resolveIcon(at url: URL, metadata info: ApkInfo) -> Data? {
