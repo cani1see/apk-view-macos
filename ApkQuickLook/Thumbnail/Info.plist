@@ -26,6 +26,7 @@
 		<dict>
 			<key>QLSupportedContentTypes</key>
 			<array>
+				<string>public.archive.apk</string>
 				<string>com.google.android.package-archive</string>
 			</array>
 			<key>QLThumbnailMinimumSize</key>

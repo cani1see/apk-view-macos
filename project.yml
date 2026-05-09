@@ -84,7 +84,9 @@ targets:
           NSExtensionPointIdentifier: com.apple.quicklook.preview
           NSExtensionPrincipalClass: PreviewViewController
           NSExtensionAttributes:
-            QLSupportedContentTypes: [com.google.android.package-archive]
+            QLSupportedContentTypes:
+              - public.archive.apk
+              - com.google.android.package-archive
             QLSupportsSearchableItems: false
     entitlements:
       path: ApkQuickLook/Preview/PreviewExtension.entitlements
@@ -113,7 +115,9 @@ targets:
           NSExtensionPointIdentifier: com.apple.quicklook.thumbnail
           NSExtensionPrincipalClass: ThumbnailProvider
           NSExtensionAttributes:
-            QLSupportedContentTypes: [com.google.android.package-archive]
+            QLSupportedContentTypes:
+              - public.archive.apk
+              - com.google.android.package-archive
             QLThumbnailMinimumSize: 16
     entitlements:
       path: ApkQuickLook/Thumbnail/ThumbnailExtension.entitlements
