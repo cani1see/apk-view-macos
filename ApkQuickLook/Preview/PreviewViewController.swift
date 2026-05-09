@@ -128,8 +128,13 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
            let data = Data(base64Encoded: b64),
            let image = NSImage(data: data) {
             iconView.image = image
+            iconView.contentTintColor = nil
         } else {
-            iconView.image = NSImage(systemSymbolName: "shippingbox", accessibilityDescription: nil)
+            let cfg = NSImage.SymbolConfiguration(pointSize: 72, weight: .regular)
+            iconView.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill",
+                                     accessibilityDescription: "Icon unavailable")?
+                .withSymbolConfiguration(cfg)
+            iconView.contentTintColor = .systemYellow
         }
 
         var lines: [String] = []

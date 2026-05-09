@@ -13,15 +13,6 @@ enum ZipReader {
         let localHeaderOffset: UInt32
     }
 
-    static func pngEntries(at url: URL) -> [Entry]? {
-        guard let all = centralDirectory(at: url) else { return nil }
-        return all.filter { $0.name.lowercased().hasSuffix(".png") }
-    }
-
-    static func readFirst(bytes n: Int, from entry: Entry, at url: URL) -> Data? {
-        readEntry(entry, at: url, limit: n)
-    }
-
     static func readEntry(name: String, at url: URL) -> Data? {
         guard let entries = centralDirectory(at: url),
               let entry = entries.first(where: { $0.name == name }) else { return nil }

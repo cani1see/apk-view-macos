@@ -2,7 +2,7 @@ import Foundation
 
 final class IconExtractor {
     /// Returns the bytes of the best icon entry inside `apk`.
-    /// Order: aapt2-resolved entry → badging-derived candidates → largest-square scan.
+    /// Order: aapt2-resolved entry → badging-derived candidates.
     static func extractIcon(apk: URL, preferred: String, aaptBadging: [String]) -> Data? {
         if let resolved = IconResolver.resolveIconEntry(apk: apk) {
             Log.write("icon resolver picked=\(resolved)")
@@ -19,10 +19,6 @@ final class IconExtractor {
             }
         }
 
-        if let best = scanArchiveForLargestSquarePNG(apk: apk) {
-            Log.write("icon square fallback hit=\(best.path) \(best.width)x\(best.height)")
-            return best.data
-        }
         return nil
     }
 
@@ -68,45 +64,5 @@ final class IconExtractor {
         }
         push(preferred)
         return list
-    }
-
-    // MARK: square fallback (last resort, R8-obfuscated cases)
-
-    private struct PickedPNG {
-        let path: String
-        let data: Data
-        let width: Int
-        let height: Int
-    }
-
-    private static func scanArchiveForLargestSquarePNG(apk: URL) -> PickedPNG? {
-        guard let entries = ZipReader.pngEntries(at: apk) else { return nil }
-        Log.write("icon square scan png entries=\(entries.count)")
-
-        var best: (path: String, width: Int, height: Int)?
-        for entry in entries {
-            guard let header = ZipReader.readFirst(bytes: 33, from: entry, at: apk),
-                  header.count >= 24,
-                  header.starts(with: [0x89, 0x50, 0x4E, 0x47]) else { continue }
-            let w0 = UInt32(header[16]) << 24
-            let w1 = UInt32(header[17]) << 16
-            let w2 = UInt32(header[18]) << 8
-            let w3 = UInt32(header[19])
-            let h0 = UInt32(header[20]) << 24
-            let h1 = UInt32(header[21]) << 16
-            let h2 = UInt32(header[22]) << 8
-            let h3 = UInt32(header[23])
-            let w = Int(w0 | w1 | w2 | w3)
-            let h = Int(h0 | h1 | h2 | h3)
-            guard w >= 48, h >= 48, w < 8192, h < 8192 else { continue }
-            let ratio = Double(max(w, h)) / Double(min(w, h))
-            guard ratio <= 1.1 else { continue }
-            if let cur = best, cur.width >= w { continue }
-            best = (entry.name, w, h)
-        }
-        guard let pick = best,
-              let full = ZipReader.readEntry(name: pick.path, at: apk) else { return nil }
-        return PickedPNG(path: pick.path, data: full,
-                         width: pick.width, height: pick.height)
     }
 }

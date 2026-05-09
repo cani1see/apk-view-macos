@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 final class ApkViewerWindowController: NSWindowController {
     private var webView: WKWebView!
     private var dropView: DropView!
+    private var currentURL: URL?
 
     convenience init() {
         let window = NSWindow(
@@ -33,10 +34,31 @@ final class ApkViewerWindowController: NSWindowController {
         content.addSubview(drop)
         self.dropView = drop
 
+#if DEBUG
+        installDebugToolbar()
+#endif
+
         showEmpty()
     }
 
+#if DEBUG
+    private func installDebugToolbar() {
+        let toolbar = NSToolbar(identifier: "ApkViewerDebug")
+        toolbar.delegate = self
+        toolbar.displayMode = .iconAndLabel
+        window?.toolbar = toolbar
+    }
+
+    @objc private func clearCacheClicked(_ sender: Any?) {
+        guard let url = currentURL else { return }
+        let deleted = ApkCache.delete(for: url)
+        Log.write("debug: clear cache for \(url.lastPathComponent) deleted=\(deleted)")
+        show(url: url)
+    }
+#endif
+
     func show(url: URL) {
+        currentURL = url
         window?.title = url.lastPathComponent
         webView.loadHTMLString(loadingHTML(name: url.lastPathComponent), baseURL: nil)
         dropView.isHidden = true
@@ -61,6 +83,7 @@ final class ApkViewerWindowController: NSWindowController {
     }
 
     func showEmpty() {
+        currentURL = nil
         webView.loadHTMLString(emptyHTML(), baseURL: nil)
         dropView.isHidden = false
     }
@@ -99,6 +122,35 @@ final class ApkViewerWindowController: NSWindowController {
         """
     }
 }
+
+#if DEBUG
+extension ApkViewerWindowController: NSToolbarDelegate {
+    private static let clearCacheItemID = NSToolbarItem.Identifier("clearCache")
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.flexibleSpace, Self.clearCacheItemID]
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.flexibleSpace, Self.clearCacheItemID]
+    }
+
+    func toolbar(_ toolbar: NSToolbar,
+                 itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        guard itemIdentifier == Self.clearCacheItemID else { return nil }
+        let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+        item.label = "Clear Cache"
+        item.paletteLabel = "Clear Cache"
+        item.toolTip = "Delete cached parse result for this APK and re-render"
+        item.image = NSImage(systemSymbolName: "arrow.clockwise",
+                             accessibilityDescription: "Clear Cache")
+        item.target = self
+        item.action = #selector(clearCacheClicked(_:))
+        return item
+    }
+}
+#endif
 
 /// Transparent overlay that accepts file drops on top of the WKWebView.
 final class DropView: NSView {

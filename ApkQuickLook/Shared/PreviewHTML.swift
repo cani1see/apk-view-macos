@@ -72,7 +72,6 @@ enum PreviewHTML {
 
     private static let defaultIconDataURI = "data:image/svg+xml;utf8,"
         + "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'>"
-        + "<rect width='96' height='96' rx='18' fill='%23cccccc'/>"
-        + "<text x='48' y='58' text-anchor='middle' font-size='42' fill='white' font-family='sans-serif'>?</text>"
+        + "<text x='48' y='72' text-anchor='middle' font-size='72'>⚠️</text>"
         + "</svg>"
 }

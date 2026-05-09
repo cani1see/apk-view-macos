@@ -37,4 +37,17 @@ public enum ApkCache {
             try? data.write(to: file, options: .atomic)
         }
     }
+
+    @discardableResult
+    public static func delete(for url: URL) -> Bool {
+        guard let key = key(forAPKAt: url),
+              let dir = AppGroup.cacheDirectory else { return false }
+        let file = dir.appendingPathComponent(key + ".json")
+        do {
+            try FileManager.default.removeItem(at: file)
+            return true
+        } catch {
+            return false
+        }
+    }
 }
