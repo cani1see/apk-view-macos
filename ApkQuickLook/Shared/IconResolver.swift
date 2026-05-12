@@ -348,12 +348,25 @@ enum IconResolver {
         guard let firstClose = line.firstIndex(of: ")") else { return nil }
         let densityRaw = String(line[line.index(after: line.startIndex)..<firstClose])
         let rest = line[line.index(after: firstClose)...].trimmingCharacters(in: .whitespaces)
-        guard rest.hasPrefix("(file)") else { return nil }
-        let afterFile = rest.dropFirst("(file)".count).trimmingCharacters(in: .whitespaces)
-        let parts = afterFile.split(separator: " ", maxSplits: 1)
-        guard let path = parts.first else { return nil }
-        let isXML = path.lowercased().hasSuffix(".xml")
-        return (densityRaw, String(path), isXML)
+
+        // Standard: `(file) res/path.png type=PNG`
+        if rest.hasPrefix("(file)") {
+            let afterFile = rest.dropFirst("(file)".count).trimmingCharacters(in: .whitespaces)
+            let parts = afterFile.split(separator: " ", maxSplits: 1)
+            guard let path = parts.first else { return nil }
+            let isXML = path.lowercased().hasSuffix(".xml")
+            return (densityRaw, String(path), isXML)
+        }
+        // Obfuscated: `"r/819.png"` (quoted path, no `(file)` or `type=`)
+        if rest.hasPrefix("\"") {
+            let inner = rest.dropFirst()
+            guard let closeQuote = inner.firstIndex(of: "\"") else { return nil }
+            let path = String(inner[..<closeQuote])
+            guard path.contains("/") || path.contains(".") else { return nil }
+            let isXML = path.lowercased().hasSuffix(".xml")
+            return (densityRaw, path, isXML)
+        }
+        return nil
     }
 
     private static func parseReferenceLine(_ line: String) -> String? {

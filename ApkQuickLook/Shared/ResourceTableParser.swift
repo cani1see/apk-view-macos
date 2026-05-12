@@ -37,9 +37,10 @@ enum ResourceTableParser {
             let chunkSize = Int(read32(data, pos + 4))
             guard chunkSize >= 8, pos + chunkSize <= data.count else { break }
             if chunkType == 0x0001 {
-                let pool = parseStringPool(data, at: pos)
-                if pool.count > 100 { return pool }
+                // First top-level string pool is the global one (per AOSP spec).
+                return parseStringPool(data, at: pos)
             }
+            if chunkType == 0x0200 { break } // hit package without finding a pool
             pos += chunkSize
         }
         return []

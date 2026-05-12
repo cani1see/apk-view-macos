@@ -4,6 +4,13 @@ final class IconExtractor {
     /// Returns the bytes of the best icon entry inside `apk`.
     /// Order: aapt2-resolved entry → badging-derived candidates.
     static func extractIcon(apk: URL, preferred: String, aaptBadging: [String]) -> Data? {
+        // Fast path: read manifest + resources.arsc directly from zip,
+        // skip aapt2 entirely. Handles the common case of a bitmap icon.
+        if let data = fastPathFromZip(apk: apk) {
+            Log.write("icon fast path: zip direct read succeeded")
+            return data
+        }
+
         if let resolved = IconResolver.resolveIconEntry(apk: apk) {
             Log.write("icon resolver picked=\(resolved)")
             if let data = readBitmap(apk: apk, entryName: resolved) {
@@ -40,6 +47,33 @@ final class IconExtractor {
             return data
         }
 
+        return nil
+    }
+
+    // MARK: - Fast path (no aapt2)
+
+    private static func fastPathFromZip(apk: URL) -> Data? {
+        guard let manifest = BinaryManifestParser.parse(apk: apk),
+              let resID = manifest.iconResourceID else {
+            return nil
+        }
+        let hex = resID.hasPrefix("0x") ? String(resID.dropFirst(2)) : resID
+        guard let resInt = UInt32(hex, radix: 16) else { return nil }
+
+        let entries = ResourceTableParser.resolve(resourceID: resInt, in: apk)
+        guard !entries.isEmpty else { return nil }
+
+        // Prefer non-XML (bitmap) variants, highest density first.
+        let bitmapEntries = entries
+            .filter { !$0.path.lowercased().hasSuffix(".xml") }
+            .sorted { $0.density > $1.density }
+
+        for entry in bitmapEntries {
+            if let data = readBitmap(apk: apk, entryName: entry.path) {
+                Log.write("icon fast path: \(entry.path) density=\(entry.density)")
+                return data
+            }
+        }
         return nil
     }
 
@@ -110,6 +144,9 @@ final class IconExtractor {
         if data.count > 12,
            data[0..<4] == Data([0x52, 0x49, 0x46, 0x46]),                            // RIFF
            data[8..<12] == Data([0x57, 0x45, 0x42, 0x50]) { return data }            // WEBP
+        if data.starts(with: [0xFF, 0xD8, 0xFF]) { return data }                     // JPEG
+        if data.starts(with: [0x47, 0x49, 0x46, 0x38]) { return data }               // GIF
+        if data.starts(with: [0x42, 0x4D]) { return data }                           // BMP
         return nil
     }
 
