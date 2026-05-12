@@ -281,6 +281,11 @@ enum IconResolver {
                 if let resolved = resolveBest(apk: apk, resourceID: ref, depth: depth + 1) {
                     return resolved
                 }
+            } else if let symRef = parseSymbolicReference(trimmed) {
+                Log.write("icon resolver: symbolic ref → \(symRef)")
+                if let resolved = resolveByName(apk: apk, resourceName: symRef) {
+                    return resolved
+                }
             }
         }
 
@@ -354,6 +359,17 @@ enum IconResolver {
     private static func parseReferenceLine(_ line: String) -> String? {
         guard line.contains("(reference)") else { return nil }
         return lastHexID(in: line)
+    }
+
+    /// Parses lines like `() @mipmap/ic_launcher_home` or `(v26) @drawable/adaptive_home`
+    private static func parseSymbolicReference(_ line: String) -> String? {
+        guard line.hasPrefix("(") else { return nil }
+        guard let closeIdx = line.firstIndex(of: ")") else { return nil }
+        let rest = line[line.index(after: closeIdx)...].trimmingCharacters(in: .whitespaces)
+        guard rest.hasPrefix("@") else { return nil }
+        let name = String(rest.dropFirst())
+        guard name.contains("/"), !name.isEmpty else { return nil }
+        return name
     }
 
     // MARK: Step 3 helper — adaptive-icon XML

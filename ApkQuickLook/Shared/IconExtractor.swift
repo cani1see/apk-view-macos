@@ -34,7 +34,69 @@ final class IconExtractor {
             }
         }
 
+        // Last resort: tolerant resources.arsc parser for obfuscated APKs
+        if let data = resolveViaResourceTable(apk: apk) {
+            Log.write("icon resolver: resources.arsc fallback succeeded")
+            return data
+        }
+
         return nil
+    }
+
+    // MARK: - resources.arsc fallback
+
+    private static func resolveViaResourceTable(apk: URL) -> Data? {
+        guard let lines = try? AaptRunner.dumpXmlTree(apk: apk, assetPath: "AndroidManifest.xml") else {
+            return nil
+        }
+        // Find icon resource ID from xmltree
+        var iconID: UInt32?
+        var inApplication = false
+        for raw in lines {
+            if raw.contains("E: application") { inApplication = true; continue }
+            if inApplication, raw.contains(":icon(") {
+                if let hex = lastHexID(in: raw) {
+                    iconID = UInt32(hex.dropFirst(2), radix: 16)
+                    break
+                }
+            }
+        }
+        guard let resID = iconID else { return nil }
+
+        let entries = ResourceTableParser.resolve(resourceID: resID, in: apk)
+        guard !entries.isEmpty else { return nil }
+        Log.write("icon resolver: arsc fallback entries=\(entries.map { "d\($0.density)→\($0.path)" })")
+
+        // Pick highest density PNG/WebP
+        let bitmapEntries = entries
+            .filter { !$0.path.lowercased().hasSuffix(".xml") }
+            .sorted { $0.density > $1.density }
+
+        for entry in bitmapEntries {
+            if let data = readBitmap(apk: apk, entryName: entry.path) {
+                return data
+            }
+        }
+        return nil
+    }
+
+    private static func lastHexID(in line: String) -> String? {
+        var matches: [String] = []
+        var i = line.startIndex
+        while i < line.endIndex {
+            if line[i] == "0", line.index(after: i) < line.endIndex, line[line.index(after: i)] == "x" {
+                var j = line.index(i, offsetBy: 2)
+                let hexStart = j
+                while j < line.endIndex, line[j].isHexDigit { j = line.index(after: j) }
+                if line.distance(from: hexStart, to: j) >= 4 {
+                    matches.append(String(line[i..<j]))
+                }
+                i = j
+            } else {
+                i = line.index(after: i)
+            }
+        }
+        return matches.last
     }
 
     // MARK: read
