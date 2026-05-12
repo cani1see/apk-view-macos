@@ -12,6 +12,21 @@ final class IconExtractor {
             Log.write("icon resolver entry could not be read; falling back")
         }
 
+        // Adaptive icon compositing (vector/color layers)
+        if let layers = IconResolver.resolveAdaptiveIconLayers(apk: apk) {
+            Log.write("icon resolver: attempting adaptive icon compositing")
+            if let png = AdaptiveIconCompositor.composite(layers: layers) {
+                return png
+            }
+            Log.write("icon resolver: adaptive compositing failed")
+        }
+
+        // Standalone vector drawable (non-adaptive fallback)
+        if let png = IconResolver.resolveStandaloneVector(apk: apk) {
+            Log.write("icon resolver: standalone vector rendered")
+            return png
+        }
+
         for entry in iconCandidates(preferred: preferred, aaptBadging: aaptBadging) {
             if let data = readBitmap(apk: apk, entryName: entry) {
                 Log.write("icon badging hit=\(entry)")

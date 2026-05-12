@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 /// Mirrors the resolution flow used by QuickLook.Plugin.ApkViewer:
 ///
@@ -36,6 +37,181 @@ enum IconResolver {
         }
 
         Log.write("icon resolver: no android:icon in manifest")
+        return nil
+    }
+
+    /// Resolves adaptive icon layers (foreground + background) for compositing.
+    static func resolveAdaptiveIconLayers(apk: URL) -> AdaptiveIconLayers? {
+        guard let iconID = manifestIconID(apk: apk) ?? BinaryManifestParser.parse(apk: apk)?.iconResourceID else {
+            return nil
+        }
+        guard let xmlPath = findAdaptiveIconXML(apk: apk, resourceID: iconID) else {
+            return nil
+        }
+        guard let lines = try? AaptRunner.dumpXmlTree(apk: apk, assetPath: xmlPath) else {
+            return nil
+        }
+        let layerIDs = parseAdaptiveIconLayerIDs(lines)
+        guard layerIDs.background != nil || layerIDs.foreground != nil else { return nil }
+
+        let bg = resolveLayer(apk: apk, resourceID: layerIDs.background)
+        let fg = resolveLayer(apk: apk, resourceID: layerIDs.foreground)
+
+        if case .missing = bg, case .missing = fg { return nil }
+        Log.write("icon resolver: adaptive layers bg=\(describeLayer(bg)) fg=\(describeLayer(fg))")
+        return AdaptiveIconLayers(background: bg, foreground: fg)
+    }
+
+    private static func findAdaptiveIconXML(apk: URL, resourceID: String) -> String? {
+        guard let lines = try? AaptRunner.dumpResources(apk: apk) else { return nil }
+        var inEntry = false
+        let needle = resourceID.lowercased()
+        var xmlCandidates: [String] = []
+        for raw in lines {
+            let trimmed = raw.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("resource ") {
+                inEntry = trimmed.lowercased().contains(needle)
+                continue
+            }
+            if !inEntry { continue }
+            if trimmed.hasPrefix("type ") || trimmed.hasPrefix("Package ") {
+                inEntry = false; continue
+            }
+            if let v = parseVariantLine(trimmed), v.isXML {
+                xmlCandidates.append(v.path)
+            }
+        }
+        // Verify each candidate is actually an adaptive-icon XML
+        for path in xmlCandidates {
+            if let xmlLines = try? AaptRunner.dumpXmlTree(apk: apk, assetPath: path) {
+                let hasAdaptive = xmlLines.contains { $0.contains("E: adaptive-icon") }
+                if hasAdaptive { return path }
+            }
+        }
+        return nil
+    }
+
+    private static func parseAdaptiveIconLayerIDs(_ lines: [String])
+        -> (background: String?, foreground: String?) {
+        var bg: String?
+        var fg: String?
+        var currentElement = ""
+        for raw in lines {
+            let trimmed = raw.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("E: ") {
+                currentElement = String(trimmed.dropFirst(3).prefix(while: { !$0.isWhitespace }))
+            } else if trimmed.hasPrefix("A: ") {
+                if (trimmed.contains(":drawable(") || trimmed.contains(":color(")),
+                   let id = lastHexID(in: trimmed) {
+                    if currentElement == "background" { bg = id }
+                    else if currentElement == "foreground" { fg = id }
+                }
+            }
+        }
+        return (bg, fg)
+    }
+
+    private static func resolveLayer(apk: URL, resourceID: String?) -> AdaptiveIconLayer {
+        guard let resID = resourceID else { return .missing }
+
+        // Framework resources (0x01xxxxxx) aren't in the APK's resource table.
+        // Map common android: colors used as icon backgrounds.
+        if let color = frameworkColor(resID) {
+            return .color(color)
+        }
+
+        guard let lines = try? AaptRunner.dumpResources(apk: apk) else { return .missing }
+
+        var inEntry = false
+        let needle = resID.lowercased()
+        for raw in lines {
+            let trimmed = raw.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("resource ") {
+                inEntry = trimmed.lowercased().contains(needle)
+                continue
+            }
+            if !inEntry { continue }
+            if trimmed.hasPrefix("type ") || trimmed.hasPrefix("Package ") {
+                inEntry = false; continue
+            }
+            // Color resource: () #ffRRGGBB
+            if trimmed.hasPrefix("(") && trimmed.contains("#") {
+                if let hashIdx = trimmed.firstIndex(of: "#") {
+                    let colorStr = String(trimmed[hashIdx...])
+                    if let color = VectorDrawableParser.parseColor(colorStr) {
+                        return .color(color)
+                    }
+                }
+            }
+            // File resource
+            if let v = parseVariantLine(trimmed) {
+                if v.isXML {
+                    if let xmlLines = try? AaptRunner.dumpXmlTree(apk: apk, assetPath: v.path),
+                       let drawable = VectorDrawableParser.parse(xmlTreeLines: xmlLines) {
+                        return .vector(drawable)
+                    }
+                } else {
+                    if let data = ZipReader.readEntry(name: v.path, at: apk) {
+                        return .bitmap(data)
+                    }
+                }
+            }
+        }
+        return .missing
+    }
+
+    private static func frameworkColor(_ resID: String) -> CGColor? {
+        let id = resID.lowercased().hasPrefix("0x")
+            ? String(resID.lowercased().dropFirst(2))
+            : resID.lowercased()
+        guard id.hasPrefix("01") else { return nil }
+        // Common android framework colors
+        let known: [String: CGColor] = [
+            "0106000c": CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1),       // @android:color/black
+            "0106000d": CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1),       // @android:color/white
+            "01060000": CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0),       // @android:color/transparent
+        ]
+        return known[id]
+    }
+
+    private static func describeLayer(_ layer: AdaptiveIconLayer) -> String {
+        switch layer {
+        case .color: return "color"
+        case .bitmap: return "bitmap"
+        case .vector: return "vector"
+        case .missing: return "missing"
+        }
+    }
+
+    /// Renders a standalone vector drawable icon (not wrapped in adaptive-icon).
+    static func resolveStandaloneVector(apk: URL) -> Data? {
+        guard let iconID = manifestIconID(apk: apk) ?? BinaryManifestParser.parse(apk: apk)?.iconResourceID else {
+            return nil
+        }
+        guard let lines = try? AaptRunner.dumpResources(apk: apk) else { return nil }
+        var inEntry = false
+        let needle = iconID.lowercased()
+        for raw in lines {
+            let trimmed = raw.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("resource ") {
+                inEntry = trimmed.lowercased().contains(needle)
+                continue
+            }
+            if !inEntry { continue }
+            if trimmed.hasPrefix("type ") || trimmed.hasPrefix("Package ") {
+                inEntry = false; continue
+            }
+            if let v = parseVariantLine(trimmed), v.isXML {
+                if let xmlLines = try? AaptRunner.dumpXmlTree(apk: apk, assetPath: v.path),
+                   xmlLines.contains(where: { $0.contains("E: vector") }),
+                   let drawable = VectorDrawableParser.parse(xmlTreeLines: xmlLines) {
+                    let size: CGFloat = 432
+                    if let image = VectorDrawableRenderer.render(drawable, size: size) {
+                        return AdaptiveIconCompositor.pngDataFromImage(image)
+                    }
+                }
+            }
+        }
         return nil
     }
 
