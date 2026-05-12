@@ -10,25 +10,117 @@ enum ResourceTableParser {
         let path: String
     }
 
-    /// Resolves file paths for a given resource ID from resources.arsc.
-    static func resolve(resourceID: UInt32, in apk: URL) -> [ResolvedEntry] {
+    /// Resolves file paths for a given resource ID from resources.arsc,
+    /// following TYPE_REFERENCE chains up to `maxDepth` times.
+    static func resolve(resourceID: UInt32, in apk: URL, maxDepth: Int = 4) -> [ResolvedEntry] {
         guard let arscData = ZipReader.readEntry(name: "resources.arsc", at: apk),
               arscData.count > 12 else { return [] }
-
-        let typeId = Int((resourceID >> 16) & 0xFF)
-        let entryId = Int(resourceID & 0xFFFF)
-        guard typeId > 0 else { return [] }
-
-        // Find the global string pool (first 0x0001 chunk with substantial size)
         let globalPool = findGlobalStringPool(arscData)
         guard !globalPool.isEmpty else { return [] }
 
-        // Find the package chunk and walk type entries
-        return resolveEntries(data: arscData, typeId: typeId, entryId: entryId,
-                              globalPool: globalPool)
+        var currentID = resourceID
+        for _ in 0..<maxDepth {
+            let typeId = Int((currentID >> 16) & 0xFF)
+            let entryId = Int(currentID & 0xFFFF)
+            guard typeId > 0 else { return [] }
+
+            let raw = resolveRawEntries(data: arscData, typeId: typeId, entryId: entryId,
+                                        globalPool: globalPool)
+            let strings = raw.compactMap { $0.path }
+            if !strings.isEmpty {
+                return strings
+            }
+            // Follow first reference
+            if let nextID = raw.first(where: { $0.referenceID != nil })?.referenceID {
+                currentID = nextID
+                continue
+            }
+            return []
+        }
+        return []
     }
 
     // MARK: - Chunk walking
+
+    private struct RawEntry {
+        let density: Int
+        let sdkVersion: Int
+        let path: ResolvedEntry?
+        let referenceID: UInt32?
+    }
+
+    private static func resolveRawEntries(data: Data, typeId: Int, entryId: Int,
+                                          globalPool: [String]) -> [RawEntry] {
+        var results: [RawEntry] = []
+        var pos = 12
+        while pos + 8 <= data.count {
+            let chunkType = read16(data, pos)
+            let chunkSize = Int(read32(data, pos + 4))
+            guard chunkSize >= 8, pos + chunkSize <= data.count else { break }
+            if chunkType == 0x0200 {
+                let headerSize = Int(read16(data, pos + 2))
+                let pkgEnd = pos + chunkSize
+                var sub = pos + headerSize
+                while sub + 8 <= pkgEnd {
+                    let st = read16(data, sub)
+                    let ss = Int(read32(data, sub + 4))
+                    guard ss >= 8, sub + ss <= pkgEnd else { break }
+                    if st == 0x0201 {
+                        let tid = Int(data[data.startIndex + sub + 8])
+                        if tid == typeId, let entry = readRawEntry(data: data, typeChunkPos: sub,
+                                                                   entryId: entryId, globalPool: globalPool) {
+                            results.append(entry)
+                        }
+                    }
+                    sub += ss
+                }
+            }
+            pos += chunkSize
+        }
+        return results
+    }
+
+    private static func readRawEntry(data: Data, typeChunkPos pos: Int,
+                                     entryId: Int, globalPool: [String]) -> RawEntry? {
+        let headerSize = Int(read16(data, pos + 2))
+        let entryCount = Int(read32(data, pos + 12))
+        let entriesStart = Int(read32(data, pos + 16))
+        guard entryId < entryCount else { return nil }
+
+        let cfgPos = pos + 20
+        let cfgSize = Int(read32(data, cfgPos))
+        let density = cfgSize >= 16 ? Int(read16(data, cfgPos + 14)) : 0
+        let sdk = cfgSize >= 26 ? Int(read16(data, cfgPos + 24)) : 0
+
+        let offsetPos = pos + headerSize + entryId * 4
+        guard offsetPos + 4 <= data.count else { return nil }
+        let entryOffset = read32(data, offsetPos)
+        if entryOffset == 0xFFFFFFFF { return nil }
+
+        let entryPos = pos + entriesStart + Int(entryOffset)
+        guard entryPos + 16 <= data.count else { return nil }
+        let flags = read16(data, entryPos + 2)
+        if flags & 0x0001 != 0 { return nil }
+
+        let valType = Int(data[data.startIndex + entryPos + 11])
+        let valData = read32(data, entryPos + 12)
+
+        switch valType {
+        case 0x03: // TYPE_STRING
+            let idx = Int(valData)
+            guard idx >= 0, idx < globalPool.count else { return nil }
+            let path = globalPool[idx]
+            guard !path.isEmpty else { return nil }
+            return RawEntry(density: density, sdkVersion: sdk,
+                            path: ResolvedEntry(density: density, sdkVersion: sdk, path: path),
+                            referenceID: nil)
+        case 0x01: // TYPE_REFERENCE
+            guard valData != 0 else { return nil }
+            return RawEntry(density: density, sdkVersion: sdk, path: nil, referenceID: valData)
+        default:
+            return nil
+        }
+    }
 
     private static func findGlobalStringPool(_ data: Data) -> [String] {
         var pos = 12 // skip ResTable_header
@@ -44,76 +136,6 @@ enum ResourceTableParser {
             pos += chunkSize
         }
         return []
-    }
-
-    private static func resolveEntries(data: Data, typeId: Int, entryId: Int,
-                                       globalPool: [String]) -> [ResolvedEntry] {
-        var results: [ResolvedEntry] = []
-        // Find package chunk (type 0x0200)
-        var pos = 12
-        while pos + 8 <= data.count {
-            let chunkType = read16(data, pos)
-            let chunkSize = Int(read32(data, pos + 4))
-            guard chunkSize >= 8, pos + chunkSize <= data.count else { break }
-            if chunkType == 0x0200 { // RES_TABLE_PACKAGE_TYPE
-                let headerSize = Int(read16(data, pos + 2))
-                let pkgEnd = pos + chunkSize
-                var sub = pos + headerSize
-                while sub + 8 <= pkgEnd {
-                    let st = read16(data, sub)
-                    let ss = Int(read32(data, sub + 4))
-                    guard ss >= 8, sub + ss <= pkgEnd else { break }
-                    if st == 0x0201 { // RES_TABLE_TYPE_TYPE
-                        let tid = Int(data[data.startIndex + sub + 8])
-                        if tid == typeId {
-                            if let entry = readEntry(data: data, typeChunkPos: sub,
-                                                    entryId: entryId, globalPool: globalPool) {
-                                results.append(entry)
-                            }
-                        }
-                    }
-                    sub += ss
-                }
-            }
-            pos += chunkSize
-        }
-        return results
-    }
-
-    private static func readEntry(data: Data, typeChunkPos pos: Int,
-                                  entryId: Int, globalPool: [String]) -> ResolvedEntry? {
-        let headerSize = Int(read16(data, pos + 2))
-        let entryCount = Int(read32(data, pos + 12))
-        let entriesStart = Int(read32(data, pos + 16))
-        guard entryId < entryCount else { return nil }
-
-        // Read config: density at offset 14, sdkVersion at offset 24
-        let cfgPos = pos + 20
-        let cfgSize = Int(read32(data, cfgPos))
-        let density = cfgSize >= 16 ? Int(read16(data, cfgPos + 14)) : 0
-        let sdk = cfgSize >= 26 ? Int(read16(data, cfgPos + 24)) : 0
-
-        // Entry offset array starts after header
-        let offsetPos = pos + headerSize + entryId * 4
-        guard offsetPos + 4 <= data.count else { return nil }
-        let entryOffset = read32(data, offsetPos)
-        if entryOffset == 0xFFFFFFFF { return nil }
-
-        let entryPos = pos + entriesStart + Int(entryOffset)
-        guard entryPos + 16 <= data.count else { return nil }
-        let flags = read16(data, entryPos + 2)
-        if flags & 0x0001 != 0 { return nil } // FLAG_COMPLEX
-
-        // Res_value: type at +11, data at +12
-        let valType = Int(data[data.startIndex + entryPos + 11])
-        let valData = Int(read32(data, entryPos + 12))
-
-        guard valType == 0x03 else { return nil } // TYPE_STRING
-        guard valData >= 0, valData < globalPool.count else { return nil }
-        let path = globalPool[valData]
-        guard !path.isEmpty else { return nil }
-
-        return ResolvedEntry(density: density, sdkVersion: sdk, path: path)
     }
 
     // MARK: - String pool parsing

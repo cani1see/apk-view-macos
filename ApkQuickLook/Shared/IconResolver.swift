@@ -67,6 +67,7 @@ enum IconResolver {
         var inEntry = false
         let needle = resourceID.lowercased()
         var xmlCandidates: [String] = []
+        var symbolicRef: String?
         for raw in lines {
             let trimmed = raw.trimmingCharacters(in: .whitespaces)
             if trimmed.hasPrefix("resource ") {
@@ -79,13 +80,32 @@ enum IconResolver {
             }
             if let v = parseVariantLine(trimmed), v.isXML {
                 xmlCandidates.append(v.path)
+            } else if let sym = parseSymbolicReference(trimmed) {
+                symbolicRef = sym
             }
         }
-        // Verify each candidate is actually an adaptive-icon XML
+        // Direct XML variants — verify each is an adaptive-icon
         for path in xmlCandidates {
             if let xmlLines = try? AaptRunner.dumpXmlTree(apk: apk, assetPath: path) {
                 let hasAdaptive = xmlLines.contains { $0.contains("E: adaptive-icon") }
                 if hasAdaptive { return path }
+            }
+        }
+        // Follow symbolic reference (e.g. @drawable/adaptive_home)
+        if let symRef = symbolicRef, let targetID = resolveSymbolicToID(apk: apk, name: symRef) {
+            return findAdaptiveIconXML(apk: apk, resourceID: targetID)
+        }
+        return nil
+    }
+
+    /// Looks up a resource name like "drawable/adaptive_home" and returns its hex resource ID.
+    private static func resolveSymbolicToID(apk: URL, name: String) -> String? {
+        guard let lines = try? AaptRunner.dumpResources(apk: apk) else { return nil }
+        for raw in lines {
+            let trimmed = raw.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("resource "),
+               trimmed.hasSuffix(" " + name) || trimmed.contains(" " + name + " ") {
+                if let id = lastHexID(in: trimmed) { return id }
             }
         }
         return nil
@@ -93,21 +113,52 @@ enum IconResolver {
 
     private static func parseAdaptiveIconLayerIDs(_ lines: [String])
         -> (background: String?, foreground: String?) {
-        var bg: String?
-        var fg: String?
-        var currentElement = ""
+        // Use indent tracking: find direct children of the outermost adaptive-icon.
+        // Inside each layer subtree, prefer `src` (bitmap), then `drawable`, then `color`.
+        // For nested <inset><adaptive-icon>..., the deepest bitmap wins as foreground.
+        var rootIndent: Int?
+        var currentLayer: String?
+        var layerRootIndent: Int?
+        var bgSrc: String?, bgDrawable: String?, bgColor: String?
+        var fgSrc: String?, fgDrawable: String?, fgColor: String?
+
         for raw in lines {
+            let indent = raw.prefix(while: { $0 == " " }).count
             let trimmed = raw.trimmingCharacters(in: .whitespaces)
+
             if trimmed.hasPrefix("E: ") {
-                currentElement = String(trimmed.dropFirst(3).prefix(while: { !$0.isWhitespace }))
-            } else if trimmed.hasPrefix("A: ") {
-                if (trimmed.contains(":drawable(") || trimmed.contains(":color(")),
-                   let id = lastHexID(in: trimmed) {
-                    if currentElement == "background" { bg = id }
-                    else if currentElement == "foreground" { fg = id }
+                let tag = String(trimmed.dropFirst(3).prefix(while: { !$0.isWhitespace }))
+
+                if let lri = layerRootIndent, indent <= lri, currentLayer != nil {
+                    currentLayer = nil
+                    layerRootIndent = nil
+                }
+
+                if tag == "adaptive-icon", rootIndent == nil {
+                    rootIndent = indent
+                    continue
+                }
+
+                if let ri = rootIndent, indent == ri + 4 {
+                    if tag == "background" || tag == "foreground" {
+                        currentLayer = tag
+                        layerRootIndent = indent
+                        continue
+                    }
+                }
+            } else if trimmed.hasPrefix("A: "), let layer = currentLayer {
+                guard let id = lastHexID(in: trimmed) else { continue }
+                if trimmed.contains(":src(") {
+                    if layer == "background" { bgSrc = id } else { fgSrc = id }
+                } else if trimmed.contains(":drawable(") {
+                    if layer == "background" { bgDrawable = id } else { fgDrawable = id }
+                } else if trimmed.contains(":color(") {
+                    if layer == "background" { bgColor = id } else { fgColor = id }
                 }
             }
         }
+        let bg = bgSrc ?? bgDrawable ?? bgColor
+        let fg = fgSrc ?? fgDrawable ?? fgColor
         return (bg, fg)
     }
 
