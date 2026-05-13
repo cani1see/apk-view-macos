@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AppGroup {
-    public static let identifier = "group.com.example.ApkQuickLook"
+    public static let identifier = "group.ml.craz.ApkQuickLook"
 
     /// Works in both sandboxed (containerURL) and non-sandboxed (direct path)
     /// processes. The non-sandboxed XPC service needs the direct-path fallback.

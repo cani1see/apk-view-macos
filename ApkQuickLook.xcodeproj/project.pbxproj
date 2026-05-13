@@ -13,6 +13,7 @@
 		18006C602AD5E12F05C25D0F /* IconExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B08DEC64C7FB1AF2B6BEB2E0 /* IconExtractor.swift */; };
 		1A2685F36A9201439ED59844 /* AaptRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56BAFCB50FE65AC4758D3623 /* AaptRunner.swift */; };
 		1A5C7AE68986901723A059AB /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A7AF809919B6EA407E02E8 /* Log.swift */; };
+		1BEB3FDBFBDC62D7D0677560 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5332EC960749EAD0D4FD1749 /* AppIcon.icns */; };
 		1D9505545B6FC475C7B03090 /* IconResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9E2A6B08754B49181E466E6 /* IconResolver.swift */; };
 		22DC913F5549BDEBA6828074 /* aapt2 in Resources */ = {isa = PBXBuildFile; fileRef = 3E655763F830DFA9A87B8AF3 /* aapt2 */; };
 		247B08E0414F9D7689D71494 /* ApkCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15AACBF8D936C8860C1D9FDD /* ApkCache.swift */; };
@@ -74,6 +75,7 @@
 		C1B4F7D50AFE7648A44C767D /* AdaptiveIconCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CF55B96AF9A409A7A0F7AC4 /* AdaptiveIconCompositor.swift */; };
 		C468E89A0EFC90207DF0FCEB /* ResourceTableParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF9E8A1CB26DE6E44E3E7FC2 /* ResourceTableParser.swift */; };
 		C4E5A99EC790C9D6BF09B318 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A7AF809919B6EA407E02E8 /* Log.swift */; };
+		C5726D21B03B2EF38AF3F6A8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4C1A61650D67D7A0B77668C9 /* Assets.xcassets */; };
 		C675BDA076BCD7E8E5AA603A /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0908FBD8331ED79CB14FBAC0 /* AppGroup.swift */; };
 		C81E1F11F99E075B0106E9FE /* ApkServiceImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90BF60CB99DB6F7503315D9 /* ApkServiceImpl.swift */; };
 		CB356B75602C97F22A69A883 /* VectorDrawableParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4B6BDA8F8540DE2B792506 /* VectorDrawableParser.swift */; };
@@ -175,8 +177,10 @@
 		3E655763F830DFA9A87B8AF3 /* aapt2 */ = {isa = PBXFileReference; path = aapt2; sourceTree = "<group>"; };
 		3FDA0B54D7AA3B9BE6734B79 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		460533766225994864B1F03C /* ApkService.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ApkService.entitlements; sourceTree = "<group>"; };
+		4C1A61650D67D7A0B77668C9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4E4B6BDA8F8540DE2B792506 /* VectorDrawableParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VectorDrawableParser.swift; sourceTree = "<group>"; };
 		51EA57850A7368C80A347E0D /* ThumbnailExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ThumbnailExtension.entitlements; sourceTree = "<group>"; };
+		5332EC960749EAD0D4FD1749 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		56BAFCB50FE65AC4758D3623 /* AaptRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AaptRunner.swift; sourceTree = "<group>"; };
 		5A0747AD9095C99267BC4D37 /* VectorDrawableRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VectorDrawableRenderer.swift; sourceTree = "<group>"; };
 		5F692977111307D9EB6842EF /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -249,6 +253,8 @@
 			children = (
 				2BC88046F9DA5EE898D375EC /* ApkViewerWindowController.swift */,
 				3FDA0B54D7AA3B9BE6734B79 /* AppDelegate.swift */,
+				5332EC960749EAD0D4FD1749 /* AppIcon.icns */,
+				4C1A61650D67D7A0B77668C9 /* Assets.xcassets */,
 				BA9984B1457426335912EEB0 /* HostApp.entitlements */,
 				0ABF757F9D8BD9B435E38C30 /* Info.plist */,
 				BC97F23F6E3D9A5863491EAA /* main.swift */,
@@ -373,6 +379,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4E2FB64D386245E2E27915B3 /* Build configuration list for PBXNativeTarget "ApkQuickLook" */;
 			buildPhases = (
+				DA5A5722C742B4D3BFAC9594 /* Generate AppIcon from SVG */,
 				59DB09CB0A2253FE37522CF9 /* Sources */,
 				EB2D8B4519846E7CC73C72E6 /* Resources */,
 				7596234CAAE91D2A38CB8993 /* Embed Foundation Extensions */,
@@ -452,11 +459,37 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1BEB3FDBFBDC62D7D0677560 /* AppIcon.icns in Resources */,
+				C5726D21B03B2EF38AF3F6A8 /* Assets.xcassets in Resources */,
 				22DC913F5549BDEBA6828074 /* aapt2 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		DA5A5722C742B4D3BFAC9594 /* Generate AppIcon from SVG */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Scripts/AppIcon.svg",
+				"$(SRCROOT)/Scripts/svg_to_icns.sh",
+			);
+			name = "Generate AppIcon from SVG";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(SRCROOT)/ApkQuickLook/App/AppIcon.icns",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nSVG=\"$SRCROOT/Scripts/AppIcon.svg\"\nICNS=\"$SRCROOT/ApkQuickLook/App/AppIcon.icns\"\nif [ \"$SVG\" -nt \"$ICNS\" ] || [ ! -f \"$ICNS\" ]; then\n  \"$SRCROOT/Scripts/svg_to_icns.sh\" \"$SVG\" \"$ICNS\"\nelse\n  echo \"AppIcon.icns is up to date\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		334BE00B73ABD22520EF515F /* Sources */ = {
@@ -596,7 +629,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				APP_GROUP_ID = group.com.example.ApkQuickLook;
+				APP_GROUP_ID = group.ml.craz.ApkQuickLook;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -665,7 +698,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ApkQuickLook.Preview;
+				PRODUCT_BUNDLE_IDENTIFIER = ml.craz.ApkQuickLook.Preview;
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -680,7 +713,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ApkQuickLook.Service;
+				PRODUCT_BUNDLE_IDENTIFIER = ml.craz.ApkQuickLook.Service;
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -696,7 +729,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ApkQuickLook;
+				PRODUCT_BUNDLE_IDENTIFIER = ml.craz.ApkQuickLook;
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -712,7 +745,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ApkQuickLook;
+				PRODUCT_BUNDLE_IDENTIFIER = ml.craz.ApkQuickLook;
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -721,7 +754,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				APP_GROUP_ID = group.com.example.ApkQuickLook;
+				APP_GROUP_ID = group.ml.craz.ApkQuickLook;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -797,7 +830,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ApkQuickLook.Preview;
+				PRODUCT_BUNDLE_IDENTIFIER = ml.craz.ApkQuickLook.Preview;
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -812,7 +845,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ApkQuickLook.Service;
+				PRODUCT_BUNDLE_IDENTIFIER = ml.craz.ApkQuickLook.Service;
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -828,7 +861,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ApkQuickLook.Thumbnail;
+				PRODUCT_BUNDLE_IDENTIFIER = ml.craz.ApkQuickLook.Thumbnail;
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -844,7 +877,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ApkQuickLook.Thumbnail;
+				PRODUCT_BUNDLE_IDENTIFIER = ml.craz.ApkQuickLook.Thumbnail;
 				SDKROOT = macosx;
 			};
 			name = Debug;

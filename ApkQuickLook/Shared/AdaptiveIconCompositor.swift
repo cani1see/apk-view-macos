@@ -20,6 +20,16 @@ enum AdaptiveIconMask {
 }
 
 enum AdaptiveIconCompositor {
+    /// Composites adaptive icon layers and crops to the visible area.
+    ///
+    /// Rendering follows the AOSP 108dp spec:
+    /// - Both layers are drawn into a `canvasSize × canvasSize` bitmap
+    /// - A mask (circle / rounded rect) clips to the center 72dp region
+    /// - The final output is cropped to that visible region (72/108 = 2/3 of canvas)
+    ///
+    /// Cropping removes the 18dp transparent padding on each side so the
+    /// resulting PNG's content occupies 100% of the image, matching the
+    /// visual density of traditional (pre-baked) launcher icons.
     static func composite(layers: AdaptiveIconLayers,
                           canvasSize: Int = 432,
                           mask: AdaptiveIconMask = .roundedRect(cornerRadius: 0.26)) -> Data? {
@@ -38,8 +48,8 @@ enum AdaptiveIconCompositor {
         // Apply mask clipping (visible area = center 2/3)
         let visibleSize = size * 72.0 / 108.0
         let inset = (size - visibleSize) / 2
-        applyMask(ctx: ctx, mask: mask, rect: CGRect(x: inset, y: inset,
-                                                      width: visibleSize, height: visibleSize))
+        let visibleRect = CGRect(x: inset, y: inset, width: visibleSize, height: visibleSize)
+        applyMask(ctx: ctx, mask: mask, rect: visibleRect)
 
         let fullRect = CGRect(x: 0, y: 0, width: size, height: size)
 
@@ -48,8 +58,16 @@ enum AdaptiveIconCompositor {
         // Draw foreground
         drawLayer(layers.foreground, in: ctx, rect: fullRect, size: size)
 
-        guard let image = ctx.makeImage() else { return nil }
-        return pngData(from: image)
+        guard let fullImage = ctx.makeImage() else { return nil }
+
+        // Crop to the visible (masked) region so the output matches the
+        // content occupancy of traditional icons. CGImage uses top-left
+        // origin for cropping, which is what we want after the flip above.
+        let cropRect = CGRect(x: inset, y: inset, width: visibleSize, height: visibleSize)
+        guard let cropped = fullImage.cropping(to: cropRect) else {
+            return pngData(from: fullImage)
+        }
+        return pngData(from: cropped)
     }
     private static func applyMask(ctx: CGContext, mask: AdaptiveIconMask, rect: CGRect) {
         switch mask {

@@ -2,7 +2,7 @@ import Foundation
 import os
 
 public enum Log {
-    private static let logger = Logger(subsystem: "com.example.ApkQuickLook", category: "all")
+    private static let logger = Logger(subsystem: "ml.craz.ApkQuickLook", category: "all")
 
     public static func write(_ msg: String) {
         logger.log("\(msg, privacy: .public)")

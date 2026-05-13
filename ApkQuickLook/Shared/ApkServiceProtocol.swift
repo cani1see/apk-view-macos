@@ -6,5 +6,5 @@ import Foundation
 }
 
 public enum ApkServiceName {
-    public static let bundleID = "com.example.ApkQuickLook.Service"
+    public static let bundleID = "ml.craz.ApkQuickLook.Service"
 }
