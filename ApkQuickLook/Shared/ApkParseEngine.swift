@@ -11,9 +11,13 @@ public enum ApkParseEngine {
         }
 
         var info = try parseMetadata(at: url)
-        info.iconPNGBase64 = resolveIcon(at: url, metadata: info)?.base64EncodedString()
+        // Split APK parsers (apks/apkm/xapk) fill iconPNGBase64 directly from
+        // the container's icon.png, so only run the APK resolver when it's missing.
         if info.iconPNGBase64 == nil {
-            Log.write("engine.parse icon extract failed preferred=\(info.iconRelativePath)")
+            info.iconPNGBase64 = resolveIcon(at: url, metadata: info)?.base64EncodedString()
+            if info.iconPNGBase64 == nil {
+                Log.write("engine.parse icon extract failed preferred=\(info.iconRelativePath)")
+            }
         }
         ApkCache.store(info, for: url)
         return info
@@ -38,9 +42,13 @@ public enum ApkParseEngine {
             do {
                 var info = try parseMetadata(at: url)
                 onMetadata(info)
-                info.iconPNGBase64 = resolveIcon(at: url, metadata: info)?.base64EncodedString()
+                // Skip APK-level icon resolution if the split APK parser
+                // already populated an icon from the container's icon.png.
                 if info.iconPNGBase64 == nil {
-                    Log.write("engine.parseProgressively icon extract failed preferred=\(info.iconRelativePath)")
+                    info.iconPNGBase64 = resolveIcon(at: url, metadata: info)?.base64EncodedString()
+                    if info.iconPNGBase64 == nil {
+                        Log.write("engine.parseProgressively icon extract failed preferred=\(info.iconRelativePath)")
+                    }
                 }
                 onIcon(info)
                 ApkCache.store(info, for: url)
@@ -59,6 +67,18 @@ public enum ApkParseEngine {
         if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
            let size = attrs[.size] as? NSNumber {
             info.packageSize = size.int64Value
+        }
+
+        // Check if this is a split APK format (APKS, APKM, XAPK)
+        let ext = url.pathExtension.lowercased()
+        if ext == "apks" || ext == "apkm" || ext == "xapk" {
+            Log.write("engine.parse detected split APK format: \(ext)")
+            do {
+                return try SplitApkParser.parse(at: url)
+            } catch {
+                Log.write("engine.parse split APK parsing failed: \(error), falling back to regular APK parsing")
+                // Fall through to regular APK parsing
+            }
         }
 
         do {

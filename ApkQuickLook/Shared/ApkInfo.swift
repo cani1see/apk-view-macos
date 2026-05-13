@@ -11,6 +11,7 @@ public struct ApkInfo: Codable, Equatable {
     public var supportedABIs: [String] = []
     public var supportScreens: [String] = []
     public var permissions: [String] = []
+    public var splits: [String] = []
     public var iconRelativePath: String = ""
     public var iconPNGBase64: String?
 

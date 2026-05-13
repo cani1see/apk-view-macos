@@ -19,6 +19,11 @@ enum ZipReader {
         return readEntry(entry, at: url, limit: nil)
     }
 
+    /// Return the filenames of every entry in the archive.
+    static func entryNames(at url: URL) -> [String]? {
+        return centralDirectory(at: url)?.map { $0.name }
+    }
+
     private static func readEntry(_ entry: Entry, at url: URL, limit: Int?) -> Data? {
         guard let fh = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? fh.close() }

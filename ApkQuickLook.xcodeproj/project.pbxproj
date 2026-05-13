@@ -24,6 +24,7 @@
 		2C173F5520DBADD336DE6787 /* VectorDrawableRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0747AD9095C99267BC4D37 /* VectorDrawableRenderer.swift */; };
 		2E24F4FCEF072E472AB346AF /* ApkThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9DE0A0CF25987D6D2964383E /* ApkThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		338016A840CA7A8A3E49B4FF /* ZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A700B5AA005E97483012EEE /* ZipReader.swift */; };
+		36A696AACCE27AF758DD9994 /* SplitApkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C14FCF8968759D57D6221BC /* SplitApkParser.swift */; };
 		3935DDC7E86B1CBC393F5915 /* aapt2 in Resources */ = {isa = PBXBuildFile; fileRef = 3E655763F830DFA9A87B8AF3 /* aapt2 */; };
 		393E8179625D94ED6D0DB81C /* IconExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B08DEC64C7FB1AF2B6BEB2E0 /* IconExtractor.swift */; };
 		3AE6FFE6BF04CA3F0D55BE3A /* ApkInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3606690DAD6C340ECD9B8667 /* ApkInfo.swift */; };
@@ -64,6 +65,7 @@
 		AAFD9595DECBA7603E77DB5F /* AdaptiveIconCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CF55B96AF9A409A7A0F7AC4 /* AdaptiveIconCompositor.swift */; };
 		AE949627316DC6737CC92AD2 /* IconResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9E2A6B08754B49181E466E6 /* IconResolver.swift */; };
 		AFFD7C9C98E35B11D4362614 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F692977111307D9EB6842EF /* main.swift */; };
+		B064311BD5D2A58850C099E3 /* SplitApkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C14FCF8968759D57D6221BC /* SplitApkParser.swift */; };
 		B1C7E89119A63309C76277C8 /* AdaptiveIconCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CF55B96AF9A409A7A0F7AC4 /* AdaptiveIconCompositor.swift */; };
 		B6FCCC5990513F15DAC946DA /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FDA0B54D7AA3B9BE6734B79 /* AppDelegate.swift */; };
 		B78CAA39BD7F13C8373AAA51 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0908FBD8331ED79CB14FBAC0 /* AppGroup.swift */; };
@@ -86,6 +88,7 @@
 		E08D17B26306EE7B16AF15E8 /* ZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A700B5AA005E97483012EEE /* ZipReader.swift */; };
 		E60DBD279F1B5D2505134454 /* ApkInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3606690DAD6C340ECD9B8667 /* ApkInfo.swift */; };
 		E6330CF7110716928732F8B6 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A7AF809919B6EA407E02E8 /* Log.swift */; };
+		E9AF75C9F3DAEBE3A6BA915D /* SplitApkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C14FCF8968759D57D6221BC /* SplitApkParser.swift */; };
 		EC97BC6B873E60C6F37B9A75 /* PreviewHTML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EEF303404A4A030BCA5B81B /* PreviewHTML.swift */; };
 		ED14DF996C7EC527A569F3CC /* BinaryManifestParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F7E620A3D0F6741726E622 /* BinaryManifestParser.swift */; };
 		EE2633DDAE003885654B6FE0 /* PreviewHTML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EEF303404A4A030BCA5B81B /* PreviewHTML.swift */; };
@@ -93,6 +96,7 @@
 		EFF338F7CD39A1F04A86D69E /* ZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A700B5AA005E97483012EEE /* ZipReader.swift */; };
 		F0617D653482A3A42B24D511 /* IconExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B08DEC64C7FB1AF2B6BEB2E0 /* IconExtractor.swift */; };
 		F0C13B7EFA6DC182B9A410DD /* AaptRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56BAFCB50FE65AC4758D3623 /* AaptRunner.swift */; };
+		F56DC26631C31AE13D0BBCE7 /* SplitApkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C14FCF8968759D57D6221BC /* SplitApkParser.swift */; };
 		F6ED6DFC2AEC7684790EADF7 /* IconResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9E2A6B08754B49181E466E6 /* IconResolver.swift */; };
 /* End PBXBuildFile section */
 
@@ -188,6 +192,7 @@
 		6CF55B96AF9A409A7A0F7AC4 /* AdaptiveIconCompositor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveIconCompositor.swift; sourceTree = "<group>"; };
 		70AE68F5132236A640E82E98 /* PreviewExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PreviewExtension.entitlements; sourceTree = "<group>"; };
 		77E887C396C0CA0C83B77022 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9C14FCF8968759D57D6221BC /* SplitApkParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitApkParser.swift; sourceTree = "<group>"; };
 		9DE0A0CF25987D6D2964383E /* ApkThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ApkThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9ED74D98F09102F8FCBFBC88 /* ApkParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApkParser.swift; sourceTree = "<group>"; };
 		AFAADA15604CD2923503E6B0 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
@@ -318,6 +323,7 @@
 				01A7AF809919B6EA407E02E8 /* Log.swift */,
 				2EEF303404A4A030BCA5B81B /* PreviewHTML.swift */,
 				FF9E8A1CB26DE6E44E3E7FC2 /* ResourceTableParser.swift */,
+				9C14FCF8968759D57D6221BC /* SplitApkParser.swift */,
 				4E4B6BDA8F8540DE2B792506 /* VectorDrawableParser.swift */,
 				5A0747AD9095C99267BC4D37 /* VectorDrawableRenderer.swift */,
 				3A700B5AA005E97483012EEE /* ZipReader.swift */,
@@ -521,6 +527,7 @@
 				1A5C7AE68986901723A059AB /* Log.swift in Sources */,
 				9C4946E36B5D76BA09E7B9DA /* PreviewHTML.swift in Sources */,
 				872AD5E536762763E4F36861 /* ResourceTableParser.swift in Sources */,
+				36A696AACCE27AF758DD9994 /* SplitApkParser.swift in Sources */,
 				8131FB8DF8A3B1608DBFAFC8 /* ThumbnailProvider.swift in Sources */,
 				7F0732E1B134219AEE2593E4 /* VectorDrawableParser.swift in Sources */,
 				2C173F5520DBADD336DE6787 /* VectorDrawableRenderer.swift in Sources */,
@@ -549,6 +556,7 @@
 				26C055B6015DE71967D1FBD0 /* Log.swift in Sources */,
 				68250DF8514E838B5EA85B2B /* PreviewHTML.swift in Sources */,
 				2AF797A19D5D8F6CDBF74410 /* ResourceTableParser.swift in Sources */,
+				F56DC26631C31AE13D0BBCE7 /* SplitApkParser.swift in Sources */,
 				786762FDFE102AE52A384AF1 /* VectorDrawableParser.swift in Sources */,
 				5A80721CFCBC02E7F2EA1E5A /* VectorDrawableRenderer.swift in Sources */,
 				EFF338F7CD39A1F04A86D69E /* ZipReader.swift in Sources */,
@@ -576,6 +584,7 @@
 				EE2633DDAE003885654B6FE0 /* PreviewHTML.swift in Sources */,
 				BAA8C43533EB23D183393257 /* PreviewViewController.swift in Sources */,
 				C468E89A0EFC90207DF0FCEB /* ResourceTableParser.swift in Sources */,
+				E9AF75C9F3DAEBE3A6BA915D /* SplitApkParser.swift in Sources */,
 				BC929C15FC3855E4132596A4 /* VectorDrawableParser.swift in Sources */,
 				2B4A6A08B134D657260D0F4E /* VectorDrawableRenderer.swift in Sources */,
 				E08D17B26306EE7B16AF15E8 /* ZipReader.swift in Sources */,
@@ -602,6 +611,7 @@
 				E6330CF7110716928732F8B6 /* Log.swift in Sources */,
 				EC97BC6B873E60C6F37B9A75 /* PreviewHTML.swift in Sources */,
 				695EE805D77A59E89B03E225 /* ResourceTableParser.swift in Sources */,
+				B064311BD5D2A58850C099E3 /* SplitApkParser.swift in Sources */,
 				CB356B75602C97F22A69A883 /* VectorDrawableParser.swift in Sources */,
 				9BCF978EC57DF34E818F6D5D /* VectorDrawableRenderer.swift in Sources */,
 				8F6D458EEE9FD7D535AC44D3 /* ZipReader.swift in Sources */,

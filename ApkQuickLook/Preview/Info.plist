@@ -28,6 +28,9 @@
 			<array>
 				<string>public.archive.apk</string>
 				<string>com.google.android.package-archive</string>
+				<string>com.sai.split-apk-package</string>
+				<string>com.apkmirror.split-apk-package</string>
+				<string>com.apkpure.xapk-package</string>
 			</array>
 			<key>QLSupportsSearchableItems</key>
 			<false/>

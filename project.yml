@@ -79,6 +79,21 @@ targets:
             LSHandlerRank: Default
             CFBundleTypeExtensions: [apk]
             LSItemContentTypes: [com.google.android.package-archive]
+          - CFBundleTypeName: Split APK Package (APKS)
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Default
+            CFBundleTypeExtensions: [apks]
+            LSItemContentTypes: [com.sai.split-apk-package]
+          - CFBundleTypeName: Split APK Package (APKM)
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Default
+            CFBundleTypeExtensions: [apkm]
+            LSItemContentTypes: [com.apkmirror.split-apk-package]
+          - CFBundleTypeName: Split APK Package (XAPK)
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Default
+            CFBundleTypeExtensions: [xapk]
+            LSItemContentTypes: [com.apkpure.xapk-package]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.google.android.package-archive
             UTTypeDescription: Android Application Package
@@ -86,6 +101,21 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension: [apk]
               public.mime-type: [application/vnd.android.package-archive]
+          - UTTypeIdentifier: com.sai.split-apk-package
+            UTTypeDescription: Split APK Package (APKS)
+            UTTypeConformsTo: [public.data, public.archive, public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [apks]
+          - UTTypeIdentifier: com.apkmirror.split-apk-package
+            UTTypeDescription: Split APK Package (APKM)
+            UTTypeConformsTo: [public.data, public.archive, public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [apkm]
+          - UTTypeIdentifier: com.apkpure.xapk-package
+            UTTypeDescription: Split APK Package (XAPK)
+            UTTypeConformsTo: [public.data, public.archive, public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [xapk]
     entitlements:
       path: ApkQuickLook/App/HostApp.entitlements
       properties:
@@ -117,6 +147,9 @@ targets:
             QLSupportedContentTypes:
               - public.archive.apk
               - com.google.android.package-archive
+              - com.sai.split-apk-package
+              - com.apkmirror.split-apk-package
+              - com.apkpure.xapk-package
             QLSupportsSearchableItems: false
     entitlements:
       path: ApkQuickLook/Preview/PreviewExtension.entitlements
@@ -148,6 +181,9 @@ targets:
             QLSupportedContentTypes:
               - public.archive.apk
               - com.google.android.package-archive
+              - com.sai.split-apk-package
+              - com.apkmirror.split-apk-package
+              - com.apkpure.xapk-package
             QLThumbnailMinimumSize: 16
     entitlements:
       path: ApkQuickLook/Thumbnail/ThumbnailExtension.entitlements
