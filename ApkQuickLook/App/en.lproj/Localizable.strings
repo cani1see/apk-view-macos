@@ -1,0 +1,11 @@
+/* Extension setup guide title */
+"extension.setup.title" = "Enable QuickLook Extension";
+
+/* Extension setup guide message */
+"extension.setup.message" = "To preview APK files in Finder:\n\n1. Click \"Open System Settings\" below\n2. find Extensions -> Quick Look, click the \"i\" icon on the right\n3. Find \"ApkQuickLook\" in the list and enable \"APK Preview\" and \"APK Thumbnail\".\nAfter enabling, you can preview APK files by selecting them in Finder and pressing Space.";
+
+/* Open system settings button */
+"extension.setup.button.open" = "Open System Settings";
+
+/* Later button */
+"extension.setup.button.later" = "Later";

@@ -1,0 +1,11 @@
+/* Extension setup guide title */
+"extension.setup.title" = "启用 QuickLook 扩展";
+
+/* Extension setup guide message */
+"extension.setup.message" = "要在访达中预览 APK 文件：\n\n1. 点击下方\"打开系统设置\"按钮\n2. 点击扩展->快速查看右侧\"i\"图标\n3. 在列表中找到\"ApkQuickLook\"，启用\"APK Preview\"、\"APK Thumbnail\"两项\n\n启用后，在访达中选中 APK 文件并按空格键即可预览。";
+
+/* Open system settings button */
+"extension.setup.button.open" = "打开系统设置";
+
+/* Later button */
+"extension.setup.button.later" = "稍后";

@@ -73,9 +73,9 @@
 		BC929C15FC3855E4132596A4 /* VectorDrawableParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4B6BDA8F8540DE2B792506 /* VectorDrawableParser.swift */; };
 		BFD85A5D36FBE4DA57E08FE2 /* BinaryManifestParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F7E620A3D0F6741726E622 /* BinaryManifestParser.swift */; };
 		C1B4F7D50AFE7648A44C767D /* AdaptiveIconCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CF55B96AF9A409A7A0F7AC4 /* AdaptiveIconCompositor.swift */; };
+		C2304B84F6742552583BA57D /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 1F4EF4AEFD01599F7599D0F1 /* Localizable.strings */; };
 		C468E89A0EFC90207DF0FCEB /* ResourceTableParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF9E8A1CB26DE6E44E3E7FC2 /* ResourceTableParser.swift */; };
 		C4E5A99EC790C9D6BF09B318 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A7AF809919B6EA407E02E8 /* Log.swift */; };
-		C5726D21B03B2EF38AF3F6A8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4C1A61650D67D7A0B77668C9 /* Assets.xcassets */; };
 		C675BDA076BCD7E8E5AA603A /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0908FBD8331ED79CB14FBAC0 /* AppGroup.swift */; };
 		C81E1F11F99E075B0106E9FE /* ApkServiceImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90BF60CB99DB6F7503315D9 /* ApkServiceImpl.swift */; };
 		CB356B75602C97F22A69A883 /* VectorDrawableParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4B6BDA8F8540DE2B792506 /* VectorDrawableParser.swift */; };
@@ -174,10 +174,10 @@
 		2EEF303404A4A030BCA5B81B /* PreviewHTML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewHTML.swift; sourceTree = "<group>"; };
 		3606690DAD6C340ECD9B8667 /* ApkInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApkInfo.swift; sourceTree = "<group>"; };
 		3A700B5AA005E97483012EEE /* ZipReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipReader.swift; sourceTree = "<group>"; };
+		3CCC15F81BFA2A2E55F9175B /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		3E655763F830DFA9A87B8AF3 /* aapt2 */ = {isa = PBXFileReference; path = aapt2; sourceTree = "<group>"; };
 		3FDA0B54D7AA3B9BE6734B79 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		460533766225994864B1F03C /* ApkService.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ApkService.entitlements; sourceTree = "<group>"; };
-		4C1A61650D67D7A0B77668C9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4E4B6BDA8F8540DE2B792506 /* VectorDrawableParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VectorDrawableParser.swift; sourceTree = "<group>"; };
 		51EA57850A7368C80A347E0D /* ThumbnailExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ThumbnailExtension.entitlements; sourceTree = "<group>"; };
 		5332EC960749EAD0D4FD1749 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
@@ -190,6 +190,7 @@
 		77E887C396C0CA0C83B77022 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		9DE0A0CF25987D6D2964383E /* ApkThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ApkThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9ED74D98F09102F8FCBFBC88 /* ApkParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApkParser.swift; sourceTree = "<group>"; };
+		AFAADA15604CD2923503E6B0 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		B08DEC64C7FB1AF2B6BEB2E0 /* IconExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconExtractor.swift; sourceTree = "<group>"; };
 		B9E2A6B08754B49181E466E6 /* IconResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconResolver.swift; sourceTree = "<group>"; };
 		BA9984B1457426335912EEB0 /* HostApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HostApp.entitlements; sourceTree = "<group>"; };
@@ -226,6 +227,13 @@
 			path = ApkQuickLook;
 			sourceTree = "<group>";
 		};
+		76CE35A97F6022D97341FA5E /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		775CE974455ECDE4EAF33FA0 /* Service */ = {
 			isa = PBXGroup;
 			children = (
@@ -254,10 +262,11 @@
 				2BC88046F9DA5EE898D375EC /* ApkViewerWindowController.swift */,
 				3FDA0B54D7AA3B9BE6734B79 /* AppDelegate.swift */,
 				5332EC960749EAD0D4FD1749 /* AppIcon.icns */,
-				4C1A61650D67D7A0B77668C9 /* Assets.xcassets */,
 				BA9984B1457426335912EEB0 /* HostApp.entitlements */,
 				0ABF757F9D8BD9B435E38C30 /* Info.plist */,
 				BC97F23F6E3D9A5863491EAA /* main.swift */,
+				1F4EF4AEFD01599F7599D0F1 /* Localizable.strings */,
+				76CE35A97F6022D97341FA5E /* Resources */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -430,6 +439,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = EF215D4DB23A02AEDD215B6F;
 			minimizedProjectReferenceProxies = 1;
@@ -460,7 +470,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1BEB3FDBFBDC62D7D0677560 /* AppIcon.icns in Resources */,
-				C5726D21B03B2EF38AF3F6A8 /* Assets.xcassets in Resources */,
+				C2304B84F6742552583BA57D /* Localizable.strings in Resources */,
 				22DC913F5549BDEBA6828074 /* aapt2 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -623,6 +633,18 @@
 			targetProxy = 59F6014BA2591E04DAAF5942 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		1F4EF4AEFD01599F7599D0F1 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				3CCC15F81BFA2A2E55F9175B /* en */,
+				AFAADA15604CD2923503E6B0 /* zh-Hans */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		0AF92D595DF4BD99ED9BA777 /* Release */ = {

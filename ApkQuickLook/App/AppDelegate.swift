@@ -9,6 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installMenu()
         NSApp.activate(ignoringOtherApps: true)
 
+        // Check if this is first launch and guide user to enable QuickLook extension
+        checkAndPromptExtensionSetup()
+
         // `./ApkQuickLook foo.apk` for quick testing.
         let args = CommandLine.arguments.dropFirst()
         if let path = args.first(where: { $0.lowercased().hasSuffix(".apk") }) {
@@ -16,6 +19,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if FileManager.default.fileExists(atPath: url.path) {
                 show(url: url)
             }
+        }
+    }
+
+    private func checkAndPromptExtensionSetup() {
+        let defaults = UserDefaults.standard
+        let hasShownSetupKey = "hasShownQuickLookExtensionGuide"
+
+        guard !defaults.bool(forKey: hasShownSetupKey) else { return }
+
+        // Mark as shown so we don't prompt again
+        defaults.set(true, forKey: hasShownSetupKey)
+
+        // Delay slightly to let the app fully launch
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.showExtensionSetupGuide()
+        }
+    }
+
+    private func showExtensionSetupGuide() {
+        let alert = NSAlert()
+        alert.messageText = NSLocalizedString("extension.setup.title", comment: "Extension setup guide title")
+        alert.informativeText = NSLocalizedString("extension.setup.message", comment: "Extension setup guide message")
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: NSLocalizedString("extension.setup.button.open", comment: "Open system settings button"))
+        alert.addButton(withTitle: NSLocalizedString("extension.setup.button.later", comment: "Later button"))
+
+        let response = alert.runModal()
+        if response == .alertFirstButtonReturn {
+            openQuickLookExtensionSettings()
+        }
+    }
+
+    private func openQuickLookExtensionSettings() {
+        // Open Extensions pane in System Settings (macOS 13+)
+        if let url = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences") {
+            NSWorkspace.shared.open(url)
         }
     }
 
