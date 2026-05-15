@@ -153,6 +153,8 @@ extension ApkViewerWindowController: NSToolbarDelegate {
 #endif
 
 /// Transparent overlay that accepts file drops on top of the WKWebView.
+/// Mouse events fall through to the web view so the user can select/copy
+/// text in the preview; only drag-and-drop events are captured.
 final class DropView: NSView {
     var onOpen: ((URL) -> Void)?
 
@@ -162,6 +164,12 @@ final class DropView: NSView {
         wantsLayer = true
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    // Returning nil here lets clicks, drags-to-select, scrolls etc. pass
+    // through to whatever is underneath (the WKWebView). Dragging-in
+    // events still hit us because NSView's drag handling uses a separate
+    // path that doesn't go through hitTest.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         if firstAPK(in: sender) != nil {

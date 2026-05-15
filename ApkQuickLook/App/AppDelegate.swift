@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         Log.write("app didFinishLaunching argc=\(CommandLine.arguments.count)")
         installMenu()
+        installKeyboardShortcutMonitor()
         NSApp.activate(ignoringOtherApps: true)
 
         // Check if this is first launch and guide user to enable QuickLook extension
@@ -132,5 +133,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         main.addItem(fileItem)
 
         NSApp.mainMenu = main
+    }
+
+    /// Forward Cmd-C / Cmd-A to the first responder without surfacing an Edit
+    /// menu. AppKit normally needs a menu item bound to the keyEquivalent for
+    /// the shortcut to dispatch — without one, the system beeps. This monitor
+    /// intercepts the key event and sends the corresponding selector down the
+    /// responder chain. If nothing handles it, we silently swallow the event
+    /// so there's no beep.
+    private func installKeyboardShortcutMonitor() {
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+                  let chars = event.charactersIgnoringModifiers?.lowercased() else {
+                return event
+            }
+            let selector: Selector?
+            switch chars {
+            case "c": selector = #selector(NSText.copy(_:))
+            case "a": selector = #selector(NSResponder.selectAll(_:))
+            default: selector = nil
+            }
+            guard let sel = selector else { return event }
+            // Try to dispatch to the first responder. Returns false if no
+            // responder along the chain handles the selector.
+            if NSApp.sendAction(sel, to: nil, from: nil) {
+                return nil  // consumed, prevent default beep
+            }
+            return event
+        }
     }
 }
