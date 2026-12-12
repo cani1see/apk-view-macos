@@ -37,11 +37,14 @@ enum VectorDrawableRenderer {
 
     private static func renderGroup(_ g: VDGroup, in ctx: CGContext) {
         ctx.saveGState()
-        ctx.translateBy(x: g.pivotX, y: g.pivotY)
+        // Android VectorDrawable group matrix (applied to points, first to last):
+        //   translate(-pivot) → scale → rotate → translate(pivot + translate)
+        // CGContext transforms apply to points in reverse call order, so the
+        // translate must come first here — otherwise it gets scaled too.
+        ctx.translateBy(x: g.pivotX + g.translateX, y: g.pivotY + g.translateY)
         ctx.rotate(by: g.rotation * .pi / 180)
         ctx.scaleBy(x: g.scaleX, y: g.scaleY)
         ctx.translateBy(x: -g.pivotX, y: -g.pivotY)
-        ctx.translateBy(x: g.translateX, y: g.translateY)
         renderNodes(g.children, in: ctx)
         ctx.restoreGState()
     }

@@ -26,11 +26,19 @@
 		<dict>
 			<key>QLSupportedContentTypes</key>
 			<array>
-				<string>public.archive.apk</string>
 				<string>com.google.android.package-archive</string>
+				<string>public.archive.apk</string>
+				<string>org.macapk.apk</string>
+				<string>com.android.package-archive</string>
 				<string>com.sai.split-apk-package</string>
+				<string>org.macapk.apks</string>
+				<string>com.android.package-set</string>
 				<string>com.apkmirror.split-apk-package</string>
+				<string>org.macapk.apkm</string>
+				<string>com.android.package-apkm</string>
 				<string>com.apkpure.xapk-package</string>
+				<string>org.macapk.xapk</string>
+				<string>com.android.package-xapk</string>
 			</array>
 			<key>QLSupportsSearchableItems</key>
 			<false/>

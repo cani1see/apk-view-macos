@@ -78,22 +78,22 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Default
             CFBundleTypeExtensions: [apk]
-            LSItemContentTypes: [com.google.android.package-archive]
+            LSItemContentTypes: [com.google.android.package-archive, public.archive.apk, org.macapk.apk, com.android.package-archive]
           - CFBundleTypeName: Split APK Package (APKS)
             CFBundleTypeRole: Viewer
             LSHandlerRank: Default
             CFBundleTypeExtensions: [apks]
-            LSItemContentTypes: [com.sai.split-apk-package]
+            LSItemContentTypes: [com.sai.split-apk-package, org.macapk.apks, com.android.package-set]
           - CFBundleTypeName: Split APK Package (APKM)
             CFBundleTypeRole: Viewer
             LSHandlerRank: Default
             CFBundleTypeExtensions: [apkm]
-            LSItemContentTypes: [com.apkmirror.split-apk-package]
+            LSItemContentTypes: [com.apkmirror.split-apk-package, org.macapk.apkm, com.android.package-apkm]
           - CFBundleTypeName: Split APK Package (XAPK)
             CFBundleTypeRole: Viewer
             LSHandlerRank: Default
             CFBundleTypeExtensions: [xapk]
-            LSItemContentTypes: [com.apkpure.xapk-package]
+            LSItemContentTypes: [com.apkpure.xapk-package, org.macapk.xapk, com.android.package-xapk]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.google.android.package-archive
             UTTypeDescription: Android Application Package
@@ -144,12 +144,22 @@ targets:
           NSExtensionPointIdentifier: com.apple.quicklook.preview
           NSExtensionPrincipalClass: PreviewViewController
           NSExtensionAttributes:
+            # Other installed apps (e.g. Mac.apk, AndroMeld) may *export* their own UTI
+            # for these extensions, which overrides our imported one. List them all.
             QLSupportedContentTypes:
-              - public.archive.apk
               - com.google.android.package-archive
+              - public.archive.apk
+              - org.macapk.apk
+              - com.android.package-archive
               - com.sai.split-apk-package
+              - org.macapk.apks
+              - com.android.package-set
               - com.apkmirror.split-apk-package
+              - org.macapk.apkm
+              - com.android.package-apkm
               - com.apkpure.xapk-package
+              - org.macapk.xapk
+              - com.android.package-xapk
             QLSupportsSearchableItems: false
     entitlements:
       path: ApkQuickLook/Preview/PreviewExtension.entitlements
@@ -178,12 +188,22 @@ targets:
           NSExtensionPointIdentifier: com.apple.quicklook.thumbnail
           NSExtensionPrincipalClass: ThumbnailProvider
           NSExtensionAttributes:
+            # Other installed apps (e.g. Mac.apk, AndroMeld) may *export* their own UTI
+            # for these extensions, which overrides our imported one. List them all.
             QLSupportedContentTypes:
-              - public.archive.apk
               - com.google.android.package-archive
+              - public.archive.apk
+              - org.macapk.apk
+              - com.android.package-archive
               - com.sai.split-apk-package
+              - org.macapk.apks
+              - com.android.package-set
               - com.apkmirror.split-apk-package
+              - org.macapk.apkm
+              - com.android.package-apkm
               - com.apkpure.xapk-package
+              - org.macapk.xapk
+              - com.android.package-xapk
             QLThumbnailMinimumSize: 16
     entitlements:
       path: ApkQuickLook/Thumbnail/ThumbnailExtension.entitlements
