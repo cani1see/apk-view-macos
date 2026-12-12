@@ -33,7 +33,11 @@ struct VDPath {
 
 /// Parses `aapt2 dump xmltree` output for a vector drawable into a render model.
 enum VectorDrawableParser {
-    static func parse(xmlTreeLines lines: [String]) -> VectorDrawable? {
+    /// Resolves a resource reference such as `@0x7f030005` or `@color/foo` to a color.
+    typealias ColorResolver = (String) -> CGColor?
+
+    static func parse(xmlTreeLines lines: [String],
+                      colorResolver: ColorResolver? = nil) -> VectorDrawable? {
         let elements = parseElements(lines)
         guard let vectorEl = elements.first(where: { $0.tag == "vector" }) else {
             return nil
@@ -42,7 +46,7 @@ enum VectorDrawableParser {
         let vpH = floatAttr(vectorEl, "viewportHeight")
         guard vpW > 0, vpH > 0 else { return nil }
 
-        let nodes = buildNodes(from: vectorEl.children)
+        let nodes = buildNodes(from: vectorEl.children, colorResolver: colorResolver)
         return VectorDrawable(viewportWidth: vpW, viewportHeight: vpH, nodes: nodes)
     }
 
@@ -131,7 +135,8 @@ enum VectorDrawableParser {
     }
     // MARK: - Node building
 
-    private static func buildNodes(from elements: [Element]) -> [VDNode] {
+    private static func buildNodes(from elements: [Element],
+                                   colorResolver: ColorResolver?) -> [VDNode] {
         var nodes: [VDNode] = []
         for el in elements {
             switch el.tag {
@@ -144,18 +149,18 @@ enum VectorDrawableParser {
                 g.rotation = floatAttr(el, "rotation")
                 g.pivotX = floatAttr(el, "pivotX")
                 g.pivotY = floatAttr(el, "pivotY")
-                g.children = buildNodes(from: el.children)
+                g.children = buildNodes(from: el.children, colorResolver: colorResolver)
                 nodes.append(.group(g))
             case "path":
                 var p = VDPath()
                 p.pathData = el.attrs["pathData"] ?? ""
-                p.fillColor = parseColor(el.attrs["fillColor"])
-                p.strokeColor = parseColor(el.attrs["strokeColor"])
+                p.fillColor = color(el.attrs["fillColor"], colorResolver)
+                p.strokeColor = color(el.attrs["strokeColor"], colorResolver)
                 p.strokeWidth = floatAttr(el, "strokeWidth")
                 p.fillType = Int(el.attrs["fillType"] ?? "0") ?? 0
                 nodes.append(.path(p))
             default:
-                let childNodes = buildNodes(from: el.children)
+                let childNodes = buildNodes(from: el.children, colorResolver: colorResolver)
                 nodes.append(contentsOf: childNodes)
             }
         }
@@ -163,6 +168,13 @@ enum VectorDrawableParser {
     }
 
     // MARK: - Helpers
+
+    /// Literal `#AARRGGBB` colors are parsed directly; `@…` references go through the resolver.
+    private static func color(_ raw: String?, _ resolver: ColorResolver?) -> CGColor? {
+        guard let raw = raw?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
+        if raw.hasPrefix("@") { return resolver?(raw) }
+        return parseColor(raw)
+    }
 
     private static func floatAttr(_ el: Element, _ name: String, default def: CGFloat = 0) -> CGFloat {
         guard let raw = el.attrs[name] else { return def }
