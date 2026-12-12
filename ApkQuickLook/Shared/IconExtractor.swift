@@ -88,7 +88,7 @@ final class IconExtractor {
         var inApplication = false
         for raw in lines {
             if raw.contains("E: application") { inApplication = true; continue }
-            if inApplication, raw.contains(":icon(") {
+            if inApplication, AaptXml.attributeName(raw) == "icon" {
                 if let hex = lastHexID(in: raw) {
                     iconID = UInt32(hex.dropFirst(2), radix: 16)
                     break

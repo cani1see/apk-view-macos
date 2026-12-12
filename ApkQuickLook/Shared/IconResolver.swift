@@ -148,12 +148,15 @@ enum IconResolver {
                 }
             } else if trimmed.hasPrefix("A: "), let layer = currentLayer {
                 guard let id = lastHexID(in: trimmed) else { continue }
-                if trimmed.contains(":src(") {
+                switch AaptXml.attributeName(trimmed) {
+                case "src":
                     if layer == "background" { bgSrc = id } else { fgSrc = id }
-                } else if trimmed.contains(":drawable(") {
+                case "drawable":
                     if layer == "background" { bgDrawable = id } else { fgDrawable = id }
-                } else if trimmed.contains(":color(") {
+                case "color":
                     if layer == "background" { bgColor = id } else { fgColor = id }
+                default:
+                    break
                 }
             }
         }
@@ -197,11 +200,16 @@ enum IconResolver {
             // File resource
             if let v = parseVariantLine(trimmed) {
                 if v.isXML {
-                    if let xmlLines = try? AaptRunner.dumpXmlTree(apk: apk, assetPath: v.path),
-                       let drawable = VectorDrawableParser.parse(
-                           xmlTreeLines: xmlLines,
-                           colorResolver: colorResolver(resourceLines: lines)) {
-                        return .vector(drawable)
+                    if let xmlLines = try? AaptRunner.dumpXmlTree(apk: apk, assetPath: v.path) {
+                        let resources = ResourceValues(dumpLines: lines)
+                        if let drawable = VectorDrawableParser.parse(xmlTreeLines: xmlLines,
+                                                                    resources: resources) {
+                            return .vector(drawable)
+                        }
+                        if let shape = ShapeDrawable.parse(xmlTreeLines: xmlLines,
+                                                           resources: resources) {
+                            return .shape(shape)
+                        }
                     }
                 } else {
                     if let data = ZipReader.readEntry(name: v.path, at: apk) {
@@ -213,77 +221,8 @@ enum IconResolver {
         return .missing
     }
 
-    /// Builds a resolver for `@0x7f…` / `@color/name` references used inside vector
-    /// drawables, backed by `aapt2 dump resources` output. Only literal color values
-    /// (and chains of references to them) are resolved; color-state-list files and
-    /// theme attributes (`?attr`) are not.
-    static func colorResolver(resourceLines lines: [String]) -> VectorDrawableParser.ColorResolver {
-        var valueByID: [String: String] = [:]   // "7f030005" -> "#ff1e110d" or "@0x7f…"
-        var idByName: [String: String] = [:]    // "color/ic_launcher_foreground" -> "7f030005"
-        var currentID: String?
-        for raw in lines {
-            let t = raw.trimmingCharacters(in: .whitespaces)
-            if t.hasPrefix("resource ") {
-                let parts = t.split(separator: " ")
-                currentID = parts.count > 1 ? normalizeResID(String(parts[1])) : nil
-                if let id = currentID, parts.count > 2 {
-                    idByName[String(parts[2])] = id
-                }
-                continue
-            }
-            guard let id = currentID, t.hasPrefix("(") else {
-                if t.hasPrefix("type ") || t.hasPrefix("Package ") { currentID = nil }
-                continue
-            }
-            // "() #ff1e110d" — default config wins; other configs (night, v31…) are fallbacks.
-            guard let close = t.firstIndex(of: ")") else { continue }
-            let config = t[t.index(after: t.startIndex)..<close]
-            let value = t[t.index(after: close)...].trimmingCharacters(in: .whitespaces)
-            guard value.hasPrefix("#") || value.hasPrefix("@") else { continue }
-            if config.isEmpty || valueByID[id] == nil {
-                valueByID[id] = value
-            }
-        }
-
-        func resolve(_ ref: String, depth: Int) -> CGColor? {
-            guard depth < 8 else { return nil }
-            var r = ref.trimmingCharacters(in: .whitespaces)
-            if r.hasPrefix("@") { r.removeFirst() }
-            if r.hasPrefix("android:") { return nil }  // framework name ref; not in this table
-            let id: String
-            if r.lowercased().hasPrefix("0x") {
-                id = normalizeResID(r)
-            } else if let byName = idByName[r] {
-                id = byName
-            } else {
-                return nil
-            }
-            if let c = frameworkColor(id) { return c }
-            guard let value = valueByID[id] else { return nil }
-            if value.hasPrefix("@") { return resolve(value, depth: depth + 1) }
-            return VectorDrawableParser.parseColor(value)
-        }
-        return { resolve($0, depth: 0) }
-    }
-
-    private static func normalizeResID(_ raw: String) -> String {
-        var s = raw.lowercased()
-        if s.hasPrefix("0x") { s.removeFirst(2) }
-        return s
-    }
-
     private static func frameworkColor(_ resID: String) -> CGColor? {
-        let id = resID.lowercased().hasPrefix("0x")
-            ? String(resID.lowercased().dropFirst(2))
-            : resID.lowercased()
-        guard id.hasPrefix("01") else { return nil }
-        // Common android framework colors
-        let known: [String: CGColor] = [
-            "0106000c": CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1),       // @android:color/black
-            "0106000d": CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1),       // @android:color/white
-            "01060000": CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0),       // @android:color/transparent
-        ]
-        return known[id]
+        ResourceValues.frameworkColor(resID)
     }
 
     private static func describeLayer(_ layer: AdaptiveIconLayer) -> String {
@@ -291,6 +230,7 @@ enum IconResolver {
         case .color: return "color"
         case .bitmap: return "bitmap"
         case .vector: return "vector"
+        case .shape: return "shape"
         case .missing: return "missing"
         }
     }
@@ -318,7 +258,7 @@ enum IconResolver {
                    xmlLines.contains(where: { $0.contains("E: vector") }),
                    let drawable = VectorDrawableParser.parse(
                        xmlTreeLines: xmlLines,
-                       colorResolver: colorResolver(resourceLines: lines)) {
+                       resources: ResourceValues(dumpLines: lines)) {
                     let size: CGFloat = 432
                     if let image = VectorDrawableRenderer.render(drawable, size: size) {
                         return AdaptiveIconCompositor.pngDataFromImage(image)
@@ -352,7 +292,7 @@ enum IconResolver {
                     inApplication = false
                     continue
                 }
-                if raw.contains(":icon("),
+                if AaptXml.attributeName(raw) == "icon",
                    let id = lastHexID(in: raw) {
                     return id
                 }
@@ -360,7 +300,7 @@ enum IconResolver {
         }
 
         // Fallback even within aapt2 success: scan globally for any icon attr.
-        for raw in lines where raw.contains(":icon(") {
+        for raw in lines where AaptXml.attributeName(raw) == "icon" {
             if let id = lastHexID(in: raw) { return id }
         }
         return nil
@@ -506,8 +446,8 @@ enum IconResolver {
             return nil
         }
         for raw in lines {
-            if raw.contains(":drawable(") || raw.contains(":src(")
-                || raw.contains(":foreground(") || raw.contains(":background(")
+            let attr = AaptXml.attributeName(raw)
+            if attr == "drawable" || attr == "src" || attr == "foreground" || attr == "background"
                 || raw.lowercased().contains("e: bitmap") {
                 if let id = lastHexID(in: raw) {
                     return id
