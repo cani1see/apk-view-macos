@@ -25,8 +25,11 @@ public enum ApkCache {
         return entry.info
     }
 
-    public static func store(_ info: ApkInfo, for url: URL) {
-        guard let key = key(forAPKAt: url),
+    /// Stores `info` for `url`. Pass the key captured *before* parsing as
+    /// `expectedKey`: if the file changed meanwhile (e.g. a Gradle rebuild),
+    /// the result describes the old file and is discarded.
+    public static func store(_ info: ApkInfo, for url: URL, expectedKey: String?) {
+        guard let key = key(forAPKAt: url), key == expectedKey,
               let dir = AppGroup.cacheDirectory,
               let attrs = try? FileManager.default.attributesOfItem(atPath: url.path) else { return }
         let size = (attrs[.size] as? NSNumber)?.int64Value ?? 0

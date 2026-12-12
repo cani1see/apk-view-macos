@@ -65,9 +65,11 @@ enum ResourceTableParser {
                     let st = read16(data, sub)
                     let ss = Int(read32(data, sub + 4))
                     guard ss >= 8, sub + ss <= pkgEnd else { break }
-                    if st == 0x0201 {
-                        let tid = Int(data[data.startIndex + sub + 8])
+                    // ResTable_type header is 20 bytes before the config.
+                    if st == 0x0201, ss >= 20 {
+                        let tid = Int(read8(data, sub + 8))
                         if tid == typeId, let entry = readRawEntry(data: data, typeChunkPos: sub,
+                                                                   chunkEnd: sub + ss,
                                                                    entryId: entryId, globalPool: globalPool) {
                             results.append(entry)
                         }
@@ -80,29 +82,29 @@ enum ResourceTableParser {
         return results
     }
 
-    private static func readRawEntry(data: Data, typeChunkPos pos: Int,
+    private static func readRawEntry(data: Data, typeChunkPos pos: Int, chunkEnd: Int,
                                      entryId: Int, globalPool: [String]) -> RawEntry? {
         let headerSize = Int(read16(data, pos + 2))
         let entryCount = Int(read32(data, pos + 12))
         let entriesStart = Int(read32(data, pos + 16))
-        guard entryId < entryCount else { return nil }
+        guard entryId < entryCount, headerSize >= 24, pos + headerSize <= chunkEnd else { return nil }
 
         let cfgPos = pos + 20
-        let cfgSize = Int(read32(data, cfgPos))
+        let cfgSize = min(Int(read32(data, cfgPos)), headerSize - 20)
         let density = cfgSize >= 16 ? Int(read16(data, cfgPos + 14)) : 0
         let sdk = cfgSize >= 26 ? Int(read16(data, cfgPos + 24)) : 0
 
         let offsetPos = pos + headerSize + entryId * 4
-        guard offsetPos + 4 <= data.count else { return nil }
+        guard offsetPos + 4 <= chunkEnd else { return nil }
         let entryOffset = read32(data, offsetPos)
         if entryOffset == 0xFFFFFFFF { return nil }
 
         let entryPos = pos + entriesStart + Int(entryOffset)
-        guard entryPos + 16 <= data.count else { return nil }
+        guard entryPos + 16 <= chunkEnd else { return nil }
         let flags = read16(data, entryPos + 2)
         if flags & 0x0001 != 0 { return nil }
 
-        let valType = Int(data[data.startIndex + entryPos + 11])
+        let valType = Int(read8(data, entryPos + 11))
         let valData = read32(data, entryPos + 12)
 
         switch valType {
@@ -141,12 +143,16 @@ enum ResourceTableParser {
     // MARK: - String pool parsing
 
     private static func parseStringPool(_ data: Data, at pos: Int) -> [String] {
+        // ResStringPool_header is 28 bytes; reject truncated pools.
+        guard pos + 28 <= data.count else { return [] }
         let chunkSize = Int(read32(data, pos + 4))
         let count = Int(read32(data, pos + 8))
         let flags = Int(read32(data, pos + 16))
         let stringsStart = Int(read32(data, pos + 20))
         let headerSize = Int(read16(data, pos + 2))
         let isUTF8 = (flags & 0x100) != 0
+        guard headerSize >= 28, chunkSize >= headerSize,
+              pos + chunkSize <= data.count else { return [] }
 
         let maxCount = (chunkSize - stringsStart) / 2
         let safeCount = min(count, max(0, maxCount))
@@ -175,14 +181,14 @@ enum ResourceTableParser {
     private static func readUTF8String(_ data: Data, at start: Int, limit: Int) -> String {
         var p = start
         guard p < limit else { return "" }
-        var b = Int(data[data.startIndex + p]); p += 1
+        var b = Int(read8(data, p)); p += 1
         if b & 0x80 != 0 { guard p < limit else { return "" }; p += 1 }
         guard p < limit else { return "" }
-        b = Int(data[data.startIndex + p]); p += 1
+        b = Int(read8(data, p)); p += 1
         var utf8Len = b
         if b & 0x80 != 0 {
             guard p < limit else { return "" }
-            utf8Len = ((b & 0x7f) << 8) | Int(data[data.startIndex + p]); p += 1
+            utf8Len = ((b & 0x7f) << 8) | Int(read8(data, p)); p += 1
         }
         let end = min(p + utf8Len, limit)
         guard end > p else { return "" }
@@ -206,14 +212,26 @@ enum ResourceTableParser {
 
     // MARK: - Binary helpers
 
+    // Bounds-checked little-endian readers: out-of-range reads return 0 so a
+    // truncated/corrupt chunk fails validation instead of trapping.
+    private static func read8(_ d: Data, _ off: Int) -> UInt8 {
+        guard off >= 0, off < d.count else { return 0 }
+        return d[d.startIndex + off]
+    }
+
     private static func read16(_ d: Data, _ off: Int) -> UInt16 {
+        guard off >= 0, off + 2 <= d.count else { return 0 }
         let b = d.startIndex + off
         return UInt16(d[b]) | (UInt16(d[b + 1]) << 8)
     }
 
     private static func read32(_ d: Data, _ off: Int) -> UInt32 {
+        guard off >= 0, off + 4 <= d.count else { return 0 }
         let b = d.startIndex + off
-        return UInt32(d[b]) | (UInt32(d[b+1]) << 8) | (UInt32(d[b+2]) << 16) | (UInt32(d[b+3]) << 24)
+        return UInt32(d[b])
+             | (UInt32(d[b + 1]) << 8)
+             | (UInt32(d[b + 2]) << 16)
+             | (UInt32(d[b + 3]) << 24)
     }
 }
 

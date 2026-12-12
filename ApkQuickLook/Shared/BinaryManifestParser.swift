@@ -76,7 +76,7 @@ enum BinaryManifestParser {
                         let attrNameIdx = Int(read32(data, a + 4))
                         let rawValueRaw = read32(data, a + 8)
                         let rawValueIdx = rawValueRaw == 0xffffffff ? -1 : Int(rawValueRaw)
-                        let valueType = Int(data[data.startIndex + a + 15])
+                        let valueType = Int(read8(data, a + 15))
                         let valueData = read32(data, a + 16)
 
                         let attrName = string(at: attrNameIdx, from: strings) ?? ""
@@ -136,15 +136,20 @@ enum BinaryManifestParser {
     }
 
     private static func parseStringPool(_ data: Data, offset: Int) -> [String] {
+        // ResStringPool_header is 28 bytes; require it to fit inside the chunk.
+        guard offset + 28 <= data.count else { return [] }
         let headerSize = Int(read16(data, offset + 2))
         let chunkSize = Int(read32(data, offset + 4))
-        guard offset + chunkSize <= data.count else { return [] }
+        guard headerSize >= 28, chunkSize >= headerSize,
+              offset + chunkSize <= data.count else { return [] }
 
         let stringCount = Int(read32(data, offset + 8))
         let flags = Int(read32(data, offset + 16))
         let stringsStart = Int(read32(data, offset + 20))
         let isUTF8 = (flags & 0x100) != 0
-        guard stringCount > 0, headerSize >= 28 else { return [] }
+        // The offset table must fit in the chunk before we trust the count.
+        guard stringCount > 0,
+              headerSize + stringCount * 4 <= chunkSize else { return [] }
 
         var offsets: [Int] = []
         offsets.reserveCapacity(stringCount)
@@ -195,10 +200,10 @@ enum BinaryManifestParser {
 
     private static func readVarLen8(_ data: Data, at p: Int) -> (Int, Int) {
         guard p < data.count else { return (0, p) }
-        let b0 = Int(data[data.startIndex + p])
+        let b0 = Int(read8(data, p))
         if (b0 & 0x80) != 0 {
             guard p + 1 < data.count else { return (b0 & 0x7f, p + 1) }
-            let b1 = Int(data[data.startIndex + p + 1])
+            let b1 = Int(read8(data, p + 1))
             return (((b0 & 0x7f) << 8) | b1, p + 2)
         }
         return (b0, p + 1)
@@ -248,11 +253,21 @@ enum BinaryManifestParser {
         return nil
     }
 
+    // Bounds-checked little-endian readers: out-of-range reads return 0 so a
+    // truncated/corrupt chunk fails validation instead of trapping.
+    private static func read8(_ d: Data, _ off: Int) -> UInt8 {
+        guard off >= 0, off < d.count else { return 0 }
+        return d[d.startIndex + off]
+    }
+
     private static func read16(_ d: Data, _ off: Int) -> UInt16 {
-        UInt16(d[d.startIndex + off]) | (UInt16(d[d.startIndex + off + 1]) << 8)
+        guard off >= 0, off + 2 <= d.count else { return 0 }
+        let b = d.startIndex + off
+        return UInt16(d[b]) | (UInt16(d[b + 1]) << 8)
     }
 
     private static func read32(_ d: Data, _ off: Int) -> UInt32 {
+        guard off >= 0, off + 4 <= d.count else { return 0 }
         let b = d.startIndex + off
         return UInt32(d[b])
              | (UInt32(d[b + 1]) << 8)

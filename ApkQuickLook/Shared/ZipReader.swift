@@ -13,6 +13,11 @@ enum ZipReader {
         let localHeaderOffset: UInt32
     }
 
+    /// Upper bound for a single extracted entry. Large enough for embedded
+    /// base APKs in .apks/.xapk bundles, small enough that a forged size field
+    /// can't make us allocate gigabytes.
+    static let maxEntrySize = 1 << 30  // 1 GiB
+
     static func readEntry(name: String, at url: URL) -> Data? {
         guard let entries = centralDirectory(at: url),
               let entry = entries.first(where: { $0.name == name }) else { return nil }
@@ -36,6 +41,7 @@ enum ZipReader {
         try? fh.seek(toOffset: UInt64(entry.localHeaderOffset) + 30 + UInt64(nameLen) + UInt64(extraLen))
 
         let toRead = Int(entry.compressedSize)
+        guard toRead <= maxEntrySize, Int(entry.uncompressedSize) <= maxEntrySize else { return nil }
         guard let compressed = try? fh.read(upToCount: toRead),
               compressed.count == toRead else { return nil }
 
@@ -129,11 +135,21 @@ enum ZipReader {
         return out
     }
 
+    // Bounds-checked little-endian readers: out-of-range reads return 0 so a
+    // truncated/corrupt chunk fails validation instead of trapping.
+    private static func read8(_ d: Data, _ off: Int) -> UInt8 {
+        guard off >= 0, off < d.count else { return 0 }
+        return d[d.startIndex + off]
+    }
+
     private static func read16(_ d: Data, _ off: Int) -> UInt16 {
-        UInt16(d[d.startIndex + off]) | (UInt16(d[d.startIndex + off + 1]) << 8)
+        guard off >= 0, off + 2 <= d.count else { return 0 }
+        let b = d.startIndex + off
+        return UInt16(d[b]) | (UInt16(d[b + 1]) << 8)
     }
 
     private static func read32(_ d: Data, _ off: Int) -> UInt32 {
+        guard off >= 0, off + 4 <= d.count else { return 0 }
         let b = d.startIndex + off
         return UInt32(d[b])
              | (UInt32(d[b + 1]) << 8)

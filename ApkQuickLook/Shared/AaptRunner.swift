@@ -4,7 +4,12 @@ final class AaptRunner {
     enum RunError: Error {
         case aaptNotFound
         case aaptFailed(status: Int32, stderr: String)
+        case timedOut(seconds: TimeInterval)
     }
+
+    /// Per-invocation limit. `dump resources` on a large APK takes a few
+    /// seconds; anything far beyond that is a hung aapt2 we must not wait on.
+    static let timeout: TimeInterval = 30
 
     static func aaptURL() -> URL? {
         if let url = Bundle.main.url(forResource: "aapt2", withExtension: nil) {
@@ -44,6 +49,9 @@ final class AaptRunner {
         process.standardOutput = stdout
         process.standardError = stderr
 
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
+
         try process.run()
 
         // Drain pipes concurrently to avoid deadlock when output exceeds the
@@ -65,7 +73,16 @@ final class AaptRunner {
             group.leave()
         }
 
-        process.waitUntilExit()
+        if exited.wait(timeout: .now() + timeout) == .timedOut {
+            process.terminate()  // SIGTERM; escalate if it's ignored
+            if exited.wait(timeout: .now() + 2) == .timedOut {
+                kill(process.processIdentifier, SIGKILL)
+                _ = exited.wait(timeout: .now() + 2)
+            }
+            _ = group.wait(timeout: .now() + 2)  // pipes close once aapt2 is gone
+            Log.write("aapt2 timed out after \(timeout)s: \(args.prefix(2).joined(separator: " "))")
+            throw RunError.timedOut(seconds: timeout)
+        }
         group.wait()
 
         if process.terminationStatus != 0 {

@@ -83,8 +83,10 @@ private enum SVGPathParser {
             guard let cmd = token.first, token.count == 1, cmd.isLetter else {
                 // Implicit repeat of last command
                 if lastCmd != " " {
-                    idx -= 0 // re-parse numbers with last command
                     let nums = readNumbers(&tokens, from: &idx)
+                    // An unparseable token consumes nothing; skip it so the
+                    // loop always makes progress.
+                    guard !nums.isEmpty else { idx += 1; continue }
                     execute(cmd: lastCmd, nums: nums, path: path,
                             curX: &curX, curY: &curY,
                             lastCX: &lastCX, lastCY: &lastCY)
@@ -102,22 +104,36 @@ private enum SVGPathParser {
         }
         return path.isEmpty ? nil : path
     }
+    /// Splits path data into command letters and numbers. Handles the compact
+    /// forms SVG allows: `0.6.5` → `0.6`, `.5`; `1-2` → `1`, `-2`; `1e-5`.
     private static func tokenize(_ data: String) -> [String] {
         var tokens: [String] = []
         var buf = ""
+        var bufHasDot = false, bufHasExp = false
+        func flush() {
+            if !buf.isEmpty { tokens.append(buf) }
+            buf = ""; bufHasDot = false; bufHasExp = false
+        }
         for ch in data {
-            if ch.isLetter {
-                if !buf.isEmpty { tokens.append(buf); buf = "" }
-                tokens.append(String(ch))
-            } else if ch == "," || ch == " " || ch == "\t" || ch == "\n" || ch == "\r" {
-                if !buf.isEmpty { tokens.append(buf); buf = "" }
-            } else if ch == "-" && !buf.isEmpty && buf.last != "e" && buf.last != "E" {
-                tokens.append(buf); buf = String(ch)
-            } else {
+            switch ch {
+            case "0"..."9":
                 buf.append(ch)
+            case ".":
+                if bufHasDot || bufHasExp { flush() }
+                buf.append(ch); bufHasDot = true
+            case "-", "+":
+                if let last = buf.last, last != "e", last != "E" { flush() }
+                buf.append(ch)
+            case _ where (ch == "e" || ch == "E") && !buf.isEmpty && !bufHasExp:
+                buf.append(ch); bufHasExp = true
+            case _ where ch.isLetter:
+                flush()
+                tokens.append(String(ch))
+            default:  // separators (whitespace, comma) and anything unexpected
+                flush()
             }
         }
-        if !buf.isEmpty { tokens.append(buf) }
+        flush()
         return tokens
     }
 

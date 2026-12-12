@@ -10,6 +10,7 @@ public enum ApkParseEngine {
             return cached
         }
 
+        let cacheKey = ApkCache.key(forAPKAt: url)
         var info = try parseMetadata(at: url)
         // Split APK parsers (apks/apkm/xapk) fill iconPNGBase64 directly from
         // the container's icon.png, so only run the APK resolver when it's missing.
@@ -19,7 +20,7 @@ public enum ApkParseEngine {
                 Log.write("engine.parse icon extract failed preferred=\(info.iconRelativePath)")
             }
         }
-        ApkCache.store(info, for: url)
+        ApkCache.store(info, for: url, expectedKey: cacheKey)
         return info
     }
 
@@ -39,6 +40,7 @@ public enum ApkParseEngine {
         }
 
         DispatchQueue.global(qos: .userInitiated).async {
+            let cacheKey = ApkCache.key(forAPKAt: url)
             do {
                 var info = try parseMetadata(at: url)
                 onMetadata(info)
@@ -51,7 +53,7 @@ public enum ApkParseEngine {
                     }
                 }
                 onIcon(info)
-                ApkCache.store(info, for: url)
+                ApkCache.store(info, for: url, expectedKey: cacheKey)
             } catch {
                 onError(error)
             }

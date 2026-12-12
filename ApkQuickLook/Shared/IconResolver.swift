@@ -62,7 +62,8 @@ enum IconResolver {
         return AdaptiveIconLayers(background: bg, foreground: fg)
     }
 
-    private static func findAdaptiveIconXML(apk: URL, resourceID: String) -> String? {
+    private static func findAdaptiveIconXML(apk: URL, resourceID: String, depth: Int = 0) -> String? {
+        guard depth < 4 else { return nil }  // guards against cyclic aliases
         guard let lines = try? AaptRunner.dumpResources(apk: apk) else { return nil }
         var inEntry = false
         let needle = resourceID.lowercased()
@@ -93,7 +94,7 @@ enum IconResolver {
         }
         // Follow symbolic reference (e.g. @drawable/adaptive_home)
         if let symRef = symbolicRef, let targetID = resolveSymbolicToID(apk: apk, name: symRef) {
-            return findAdaptiveIconXML(apk: apk, resourceID: targetID)
+            return findAdaptiveIconXML(apk: apk, resourceID: targetID, depth: depth + 1)
         }
         return nil
     }
